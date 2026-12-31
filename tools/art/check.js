@@ -1,7 +1,7 @@
 // Automatic sprite rules. Returns a list of plain-language problems for one baked animation.
 import { W, H, OX, GY } from '../../src/art/soot/compose.js';
 import { CHAR } from '../../src/art/palette.js';
-import { BASE } from './soot/rig.js';
+import { BASE, HEAD_Y } from './soot/rig.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
@@ -41,14 +41,13 @@ export function checkAnim(a, st, def) {
     if (p) {
       const q = { ...BASE, ...p }, sp = q.spread;
       const tors = dist(q.hip, q.chest);
-      if (tors < 1.6 || tors > 4.6) out.push(`${id}: torso length ${tors.toFixed(1)}, keep hip-to-chest between 1.6 and 4.6 (normal 3.1)`);
+      if (tors < 2.4 || tors > 14.5) out.push(`${id}: torso length ${tors.toFixed(1)}, keep hip-to-chest between 2.4 and 14.5 (standing 4.6)`);
       const ux = (q.chest[0] - q.hip[0]) / (tors || 1), uy = (q.chest[1] - q.hip[1]) / (tors || 1), fx = -uy, fy = ux;
-      const sh = { narm: [q.chest[0] - fx * 5 * sp, q.chest[1] - fy * 5 * sp], farm: [q.chest[0] + fx * 4.6 * sp, q.chest[1] + fy * 4.6 * sp] };
-      for (const k of ['narm', 'farm']) { const d = dist(sh[k], q[k]); if (d > 7.6) out.push(`${id}: ${k} is ${d.toFixed(1)} long, arms may reach at most 7.6`); }
-      for (const k of ['nfoot', 'ffoot']) { const d = dist(q.hip, q[k]); if (d > 9) out.push(`${id}: ${k} ankle is ${d.toFixed(1)} from the hip, legs may reach at most 9`); }
-      const neck = dist([q.head[0], q.head[1] - 12], q.chest); // scarf ring sits on the chest
-      if (!q.turn && neck > 4.4) out.push(`${id}: head is ${neck.toFixed(1)} away from the chest, neck looks broken (keep under 4.4)`);
-      for (const k of ['head', 'look']) if (q[k].some((v) => v !== Math.round(v))) out.push(`${id}: ${k} must use whole pixels`);
+      for (const [k, d0] of [['narm', -4.2], ['farm', 4.2]]) { const d = dist([q.chest[0] + fx * d0 * sp, q.chest[1] + fy * d0 * sp], q[k]); if (d > (def.reach || 19)) out.push(`${id}: ${k} is ${d.toFixed(1)} long, arms may reach at most ${def.reach || 19}`); }
+      for (const k of ['nfoot', 'ffoot']) { const d = dist(q.hip, q[k]); if (d > 15) out.push(`${id}: ${k} ankle is ${d.toFixed(1)} from the hip, legs may reach at most 15`); }
+      const L = (u, v) => u + (v - u) * q.neck, neck = dist([q.head[0] + L(0, -7), q.head[1] + HEAD_Y + L(9, 5)], q.chest); // the scarf ring must sit on the chest
+      if (!(q.turn % 8) && neck > 8) out.push(`${id}: head is ${neck.toFixed(1)} away from the chest, neck looks broken (keep under 8)`);
+      if (q.head.some((v) => v !== Math.round(v))) out.push(`${id}: head must use whole pixels`);
     }
   });
   // no popping between neighbouring frames
@@ -56,7 +55,7 @@ export function checkAnim(a, st, def) {
     if (i === n - 1 && !a.loop) break;
     const j = i === n - 1 ? a.loopFrom || 0 : i + 1, f = a.frames[i], g = a.frames[j];
     if (f.size !== g.size || f.hide || g.hide || f.noscarf || g.noscarf) continue; // (noscarf: he is underground)
-    const d = dist(f.headAt, g.headAt), lim = def.headJump || 4.3;
+    const d = dist(f.headAt, g.headAt), lim = def.headJump || 5.5;
     if (d > lim) out.push(`frames ${i + 1} to ${j + 1}: head jumps ${d.toFixed(1)} px (limit ${lim})`);
   }
   // planted feet must travel backwards at exactly the walking speed

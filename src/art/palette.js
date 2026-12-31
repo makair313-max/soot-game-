@@ -32,15 +32,22 @@ export const COLORS = [
   '#8FCB5E',   // 28 G  leaf and vine, lit      (scenery he touches, never his own colours)
   '#4E9150',   // 29 H  leaf and vine, mid
   '#23503F',   // 30 J  leaf and vine, shade
+  '#676489',   // 31 N  fur, paws and muzzle
+  '#D6BE8E',   // 32 X  shorts, lit
+  '#A5875A',   // 33 Y  shorts, worn khaki
+  '#66503A',   // 34 Z  shorts, shade and seams
+  '#2A2838',   // 35 d  face skin: same colours as D, M and N, but marks where a face may be drawn,
+  '#474560',   // 36 e  so his expression can change while any animation plays
+  '#676489',   // 37 f
 ];
-export const CHAR = '.KDMRPpAaWSsLoCcqmtuU12345ghGHJ';
+export const CHAR = '.KDMRPpAaWSsLoCcqmtuU12345ghGHJNXYZdef';
 export const C = Object.fromEntries([...CHAR].map((ch, i) => [ch, i]));
 
 // What a pixel is made of, so outline and rim light can be added after ears and scarf move.
-export const FUR = 1, EAR = 2, SCARF = 3, COTTON = 4, FACE = 5, FX = 6;
+export const FUR = 1, EAR = 2, SCARF = 3, COTTON = 4, FACE = 5, FX = 6, CLOTH = 7;
 export const CLASS = [...CHAR].map((ch) =>
-  ch === '.' ? 0 : 'KDMR'.includes(ch) ? FUR : 'Pp'.includes(ch) ? EAR : 'SsLo'.includes(ch) ? SCARF
-    : 'Ccq'.includes(ch) ? COTTON : '12345ghGHJ'.includes(ch) ? FX : FACE);
+  ch === '.' ? 0 : 'KDMRNdef'.includes(ch) ? FUR : 'Pp'.includes(ch) ? EAR : 'SsLo'.includes(ch) ? SCARF
+    : 'Ccq'.includes(ch) ? COTTON : '12345ghGHJ'.includes(ch) ? FX : 'XYZ'.includes(ch) ? CLOTH : FACE);
 
 // Scarf + effect colours for every power: [base, shade, light, outline, glow] and effect ramp 1-5.
 export const POWERS = {

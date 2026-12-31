@@ -1,7 +1,7 @@
 // Low-resolution rasteriser. Shapes are sampled once per pixel centre, so every edge is a crisp
 // pixel. Depth and part number are kept per pixel; shadeParts() then draws dark lines wherever
 // one body part passes in front of another.
-import { C, CLASS, FUR, SCARF } from './palette.js';
+import { C, CLASS, FUR, SCARF, CLOTH } from './palette.js';
 
 const LX = -0.55, LY = -0.66, LZ = 0.51; // light from the top left, toward the viewer
 
@@ -40,6 +40,24 @@ export class GBuf {
         if ((px - vx * t) ** 2 + (py - vy * t) ** 2 < r * r) this.put(x, y, z, col, grp);
       }
   }
+  // Smooth tube through points [x, y, radius], shaded like a round body. ramp = [shade, mid, light],
+  // or a function (t along the tube, ramp index 0 to 2, side) => palette index.
+  tube(P, z, grp, ramp, [lo, hi] = [0.02, 0.8]) {
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (const [x, y, r] of P) { x0 = Math.min(x0, x - r); y0 = Math.min(y0, y - r); x1 = Math.max(x1, x + r); y1 = Math.max(y1, y + r); }
+    for (let y = Math.floor(y0); y <= y1; y++) for (let x = Math.floor(x0); x <= x1; x++) {
+      let best = 1, bx = 0, by = 0, bt = 0;
+      for (let i = 0; i < P.length - 1; i++) {
+        const [ax, ay, ra] = P[i], [cx, cy, rb] = P[i + 1], vx = cx - ax, vy = cy - ay, L2 = vx * vx + vy * vy || 1e-6;
+        const px = x + 0.5 - ax, py = y + 0.5 - ay, t = Math.max(0, Math.min(1, (px * vx + py * vy) / L2)), r = ra + (rb - ra) * t;
+        const dx = (px - vx * t) / r, dy = (py - vy * t) / r, q = dx * dx + dy * dy;
+        if (q < best) { best = q; bx = dx; by = dy; bt = (i + t) / (P.length - 1); }
+      }
+      if (best >= 1) continue;
+      const h = Math.sqrt(1 - best), l = bx * LX + by * LY + h * LZ, k = l > hi ? 2 : l > lo ? 1 : 0;
+      this.put(x, y, z + h * 0.2, typeof ramp === 'function' ? ramp(bt, k, bx, by) : ramp[k], grp);
+    }
+  }
   // Stamp hand-drawn rows of palette characters ('.' = nothing).
   stamp(rows, x0, y0, z, grp) {
     for (let j = 0; j < rows.length; j++) for (let i = 0; i < rows[j].length; i++)
@@ -62,8 +80,10 @@ export function shadeParts(g) {
       const front = CLASS[g.col[j]], mine = CLASS[g.col[i]];
       if (mine === SCARF && front !== SCARF) continue;      // scarf stays bright under the chin
       const J = g.joints[g.grp[j]];                          // limbs melt into the body at the joint
-      if (J && mine === FUR && (x + 0.5 - J[0]) ** 2 + (y + 0.5 - J[1]) ** 2 < J[2] * J[2]) continue;
-      c = front === SCARF || mine === SCARF ? C.o : C.K;
+      if (J && (mine === FUR || mine === front) && (x + 0.5 - J[0]) ** 2 + (y + 0.5 - J[1]) ** 2 < J[2] * J[2]) continue;
+      const Q = g.joints[g.grp[i]];                          // the same for a far limb going behind the body
+      if (Q && mine === front && (x + 0.5 - Q[0]) ** 2 + (y + 0.5 - Q[1]) ** 2 < Q[2] * Q[2]) continue;
+      c = front === SCARF || mine === SCARF ? C.o : mine === CLOTH && front === CLOTH ? C.Z : C.K;
     }
     out[i] = c;
   }

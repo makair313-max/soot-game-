@@ -20,6 +20,7 @@ for (const d of defs) {
   const frames = a.frames.map((f) => {
     const n = (v) => JSON.stringify(v.map(round));
     let s = `    { ms: ${f.ms}, x: ${f.x}, y: ${f.y}, ${f.en ? `en: ${n(f.en)}, ef: ${n(f.ef)}, ` : ''}knot: ${n(f.knot)}, headAt: ${n(f.headAt)}, ears: ${n(f.ears)},`;
+    if (f.hd) s += ` hd: ${JSON.stringify(f.hd)}, face: ${JSON.stringify(f.face)},`;
     if (f.vel) s += ` vel: ${n(f.vel)},`;
     if (f.size) s += ` size: ${f.size},`;
     for (const k of ['form']) if (f[k]) s += ` ${k}: '${f[k]}',`;

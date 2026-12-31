@@ -1,29 +1,28 @@
 // Shared helpers for authoring Soot's animations.
-import { BASE, core, cropRows, W, H, OX, GY } from './rig.js';
+import { BASE, core, cropRows, HEAD_Y } from './rig.js';
 import { C, CHAR } from '../../../src/art/palette.js';
 
+// Apply fn to every point of a pose. keys: which points.
+const UP = ['chest', 'narm', 'farm', 'nelb', 'felb'], HIP = ['hip', 'tail'], LEGS = ['nfoot', 'ffoot', 'nknee', 'fknee'];
+function map(p, fn, keys) { const o = { ...p }; for (const k of keys) if (Array.isArray(p[k])) o[k] = fn(p[k]); return o; }
 // Turn a whole pose by k x 45 degrees around a point (somersaults). Head turns with it.
-export function spin(pose, k, cx = 0, cy = -15) {
+export function spin(pose, k, cx = 0, cy = -17) {
   const p = { ...BASE, ...pose }, a = (k * Math.PI) / 4, co = Math.cos(a), si = Math.sin(a);
   const R = ([x, y, r]) => {
     const dx = x - cx, dy = y - cy, o = [cx + dx * co - dy * si, cy + dx * si + dy * co];
     if (r !== undefined) o.push(r + k);
     return o;
   };
-  const h = R([p.head[0], p.head[1] - 18.5]);
-  return { ...p, hip: R(p.hip), chest: R(p.chest), nfoot: R(p.nfoot), ffoot: R(p.ffoot), narm: R(p.narm), farm: R(p.farm),
-    tail: R(p.tail), head: [Math.round(h[0]), Math.round(h[1] + 18.5)], turn: (p.turn || 0) + k };
+  const h = R([p.head[0], p.head[1] + HEAD_Y]);
+  return { ...map(p, R, [...UP, ...HIP, ...LEGS]), head: [Math.round(h[0]), Math.round(h[1] - HEAD_Y)], turn: (p.turn || 0) + k };
 }
-// Move everything (feet included) by whole pixels.
-export function shift(pose, dx, dy) {
-  const p = { ...BASE, ...pose }, m = (v) => [v[0] + dx, v[1] + dy, ...v.slice(2)];
-  return { ...p, hip: m(p.hip), chest: m(p.chest), head: m(p.head), nfoot: m(p.nfoot), ffoot: m(p.ffoot), narm: m(p.narm), farm: m(p.farm), tail: m(p.tail) };
-}
-// Move the upper body only (hips, chest, head, paws, tail); planted feet stay put.
-export function bob(pose, dx, dy) {
-  const p = { ...BASE, ...pose }, m = (v) => [v[0] + dx, v[1] + dy, ...v.slice(2)];
-  return { ...p, hip: m(p.hip), chest: m(p.chest), head: m(p.head), narm: m(p.narm), farm: m(p.farm), tail: m(p.tail) };
-}
+const mover = (dx, dy) => (v) => [v[0] + dx, v[1] + dy, ...v.slice(2)];
+// Move everything (feet included).
+export const shift = (pose, dx, dy) => map({ ...BASE, ...pose }, mover(dx, dy), [...UP, ...HIP, ...LEGS, 'head']);
+// Move the whole body, planted feet stay put.
+export const bob = (pose, dx, dy) => map({ ...BASE, ...pose }, mover(dx, dy), [...UP, ...HIP, 'head']);
+// Breathing: chest, head and arms sink or rise, hips and legs stay.
+export const breathe = (pose, dy) => map({ ...BASE, ...pose }, mover(0, dy), [...UP, 'head']);
 
 // Effects layer: a small pixel canvas using effect colours '1' (hottest) to '5' (darkest),
 // or any other palette character. Coordinates match the pose space (ground centre = 0,0).

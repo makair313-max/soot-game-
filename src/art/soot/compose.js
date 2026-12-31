@@ -1,17 +1,19 @@
 // Puts one finished Soot frame together: scarf tail, far ear, near ear, then the body pixels.
 // Rim light (top left) and the dark outline are added last, on the combined silhouette, so
 // moving ears and scarf always join the body cleanly.
-import { C, CHAR, CLASS, FUR, EAR, SCARF, COTTON, FACE } from '../palette.js';
+import { C, CHAR, CLASS, FUR, EAR, SCARF, COTTON, FACE, CLOTH } from '../palette.js';
 import { GBuf } from '../raster.js';
+import { faceOn, faceAt } from './head.js';
 import { drawEar, EAR_LEN } from './ears.js';
 import { drawScarf } from './scarf.js';
 
-export const W = 96, H = 96, OX = 48, GY = 64; // origin: ground centre between his feet
+export const W = 128, H = 112, OX = 64, GY = 84; // origin: ground centre between his feet
 
 const N4 = [[0, 1], [1, 0], [-1, 0], [0, -1]];
 
 // frame: { x, y, rows, en:[x,y], ef:[x,y], size, form }   ears: [nearAngle, nearBend, farAngle, farBend]
-// scarf: chain points, or null.   opts: { glow: clock for the power shimmer or null, t: clock for special forms }
+// scarf: chain points, or null.   opts: { glow: clock for the power shimmer or null,
+// t: clock for special forms, clock: 60ths of a second for running tears and trembling lips, face: replaces the frame's face }
 export function compose(frame, ears, scarf, opts = {}) {
   const g = new GBuf(W, H), size = frame.size || 1;
   if (scarf && !frame.noscarf) { drawScarf(g, scarf.map(([x, y]) => [x + OX, y + GY]), 1, 1, size < 1 ? 0.4 + size : 1.55); tidy(g, 1); }
@@ -25,6 +27,7 @@ export function compose(frame, ears, scarf, opts = {}) {
     g.stamp(frame.rows.map((r) => r.replace(/[^Ccq]/g, '.')), frame.x + OX, frame.y + GY, 0.5, 1);
     g.stamp(frame.rows.map((r) => r.replace(/[Ccq]/g, '.')), frame.x + OX, frame.y + GY, 4, 4);
   } else g.stamp(frame.rows, frame.x + OX, frame.y + GY, 4, 4);
+  if (frame.hd) faceOn(g, frame.hd, faceAt(opts.face || frame.face, opts.clock), OX, GY);
   let out = finish(g);
   if (frame.form && FORMS[frame.form]) out = FORMS[frame.form](out, g, opts.t || 0);
   if (opts.glow !== undefined && opts.glow !== null && frame.form !== 'ghost') addGlow(out, opts.glow);
@@ -46,7 +49,7 @@ function addGlow(out, clock) {
 }
 
 // Special forms recolour the finished sprite pixel for pixel, so his shape never changes.
-const GHOST = { K: '5', D: '2', M: '3', R: '1', P: '3', p: '4', C: '1', c: '2', q: '3' };
+const GHOST = { K: '5', D: '2', M: '3', N: '2', R: '1', d: '2', e: '3', f: '2', P: '3', p: '4', C: '1', c: '2', q: '3', X: '1', Y: '3', Z: '4' };
 const RAIN = ['S', 'A', '2', '3', '4', '5'];
 const FORMS = {
   // Ghost Phase: mint and see-through, legs fading into dotted mist
@@ -110,8 +113,9 @@ export function finish(g) {
     }
     if (k === SCARF || k === FACE || k === EAR) { out[i] = c; continue; }
     const lit = !at(x, y - 1) || !at(x - 1, y), low = !at(x + 1, y) || !at(x, y + 1);
-    if (k === FUR) out[i] = lit ? C.R : low ? C.M : c;
+    if (k === FUR) out[i] = lit ? C.R : low && c !== C.N ? C.M : c;
     else if (k === COTTON) out[i] = lit ? C.C : c;
+    else if (k === CLOTH) out[i] = c === C.X ? c : lit ? (c === C.Z ? C.Y : C.X) : low ? C.Z : c;
     else out[i] = c;
   }
   return out;
