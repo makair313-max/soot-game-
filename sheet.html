@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Soot sprite sheet</title>
-<meta name="claude:search" content="Animated sprite sheet for Soot, a small black pixel-art bunny with amber eyes and a red scarf, hero of a 2D platformer. Every move, power and cutscene expression plays at normal size and zoomed in, on dark and light backgrounds. Step through frames, change speed, switch emotions, and flag anything that needs work. Also known as a character animation viewer or model sheet.">
+<meta name="claude:search" content="Animated sprite sheet for Soot, a small black pixel-art bunny boy with amber eyes, a red scarf and shorts, hero of a 2D platformer. Every move, emotion and power plays at normal size and zoomed in, on dark and light backgrounds. Step through frames, change speed, put any feeling on any move, and flag anything that needs work. Also known as a character animation viewer or model sheet.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Nunito+Sans:wght@400;600;700&display=swap">
@@ -12,7 +12,7 @@
 <body>
 <header class="band top">
   <h1>Soot sprite sheet</h1>
-  <nav id="nav" aria-label="Sections"><a href="#moves">Moves</a><a href="#powers">Powers</a><a href="#closeups">Close-ups</a></nav>
+  <nav id="nav" aria-label="Sections"><a href="#moves">Moves</a><a href="#emotions">Emotions</a><a href="#powers">Powers</a></nav>
   <button id="all" type="button">Pause all</button>
 </header>
 <section class="band red">
@@ -24,6 +24,7 @@
     </div>
     <div class="pair" id="stagepair"></div>
     <p class="hint" id="stagehint" hidden>Scroll the picture sideways to see the rest.</p>
+    <div class="moods" id="moods" role="group" aria-label="His feeling"><span>Feeling</span></div>
     <div class="small"><span>Normal size</span><div id="stagesmall"></div></div>
     <div class="tools">
       <div class="bar step"><span class="set three"><button id="prev" type="button">Back a frame</button><button id="play" type="button">Pause</button><button id="next" type="button">Next frame</button></span></div>
@@ -38,22 +39,15 @@
     <p>The big pictures are zoomed in, the strip below is normal size. Tap one to go through it frame by frame.</p>
     <div class="cards" id="movecards"></div>
   </section>
+  <section class="band" id="emotions">
+    <h2>Emotions</h2>
+    <p>All eleven are shown on his normal sprite, with his face, ears and body. The Feeling buttons at the top of the page put any of them on any move.</p>
+    <div class="cards" id="emotecards"></div>
+  </section>
   <section class="band" id="powers">
     <h2>Powers</h2>
     <p>In the order he finds them. His scarf takes on the color of each power. Shrink also has its own idle and run.</p>
     <div class="cards" id="powercards"></div>
-  </section>
-  <section class="band" id="closeups">
-    <h2>Cutscene close-ups</h2>
-    <p>Pick an emotion and watch his face change into it.</p>
-    <div class="facestage" id="facestage">
-      <div class="emos" id="emos"><button id="tour" type="button" aria-pressed="false">Play all in turn</button></div>
-      <div class="bar"><span class="set three" id="fzooms"></span></div>
-      <div class="pair" id="facepair"></div>
-      <p class="hint" id="facehint" hidden>Scroll the picture sideways to see the rest.</p>
-    </div>
-    <h3>Every expression</h3>
-    <div class="cards" id="facecards"></div>
   </section>
   <section class="band">
     <h2>Colors</h2>

@@ -29,12 +29,14 @@ export class SootPlayer {
     const f = this.frame, m = this.mood && !(FACES[f.face] || f.face || {}).own && f.hd && FACES[this.mood].ears;
     let e = f.ears;
     if (m) { // his ears follow the mood: fully when he stands, a little when he runs or jumps
-      const k = f.hd[3] === 'front' ? (f.ground ? 1 : 0.5) : 0.35;
-      e = e.map((v, i) => v + m[i] * k);
+      const k = f.ground ? 1 : 0.5;
+      e = f.hd[3] === 'front' ? e.map((v, i) => v + m[i] * k) : [e[0] + m[0] * 0.3, e[1] + m[1] * 0.3, e[2] + m[0] * 0.12, e[3] + m[1] * 0.3];
       if (!f.hd[2]) { e[0] = Math.max(e[0], -1.85); e[2] = Math.min(e[2], 1.6); }
     }
     this.pose = this.phys.step(e, f.headAt, f.knot, f.vel || [0, 0], 0, f.size || 1, f.ground ? -2.6 : null);
   }
+  // stand still for one step: ears, scarf and face go on, the frame does not change
+  wait() { this.t++; this.sim(); }
   // one 1/60 second step
   step() {
     this.t++;

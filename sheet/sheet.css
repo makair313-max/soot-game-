@@ -24,10 +24,9 @@ button { font: 700 15px/1 "Nunito Sans", system-ui, sans-serif; color: var(--ink
 button[aria-pressed=true] { background: var(--pick); color: var(--on-pick) }
 #all.paused { background: #FFC93C; color: #16151F }
 button:focus-visible, a:focus-visible { outline: 3px solid #FFC93C; outline-offset: 2px }
-.stage button:focus-visible, .facestage button:focus-visible { outline-color: #FFFFFF; outline-offset: -4px }
-.stage, .facestage { background: #16151F; border-radius: 6px; padding: 8px; color: #EDEBFA; scroll-margin-top: 68px }
-.facestage { scroll-margin-top: 60px }
-.stage button[aria-pressed=true], .facestage button[aria-pressed=true] { background: #FFC93C; color: #16151F }
+.stage button:focus-visible { outline-color: #FFFFFF; outline-offset: -4px }
+.stage { background: #16151F; border-radius: 6px; padding: 8px; color: #EDEBFA; scroll-margin-top: 68px }
+.stage button[aria-pressed=true] { background: #FFC93C; color: #16151F }
 .arrow { width: 48px; padding: 0; display: grid; place-items: center }
 .arrow svg { width: 14px; height: 18px; fill: currentColor; shape-rendering: crispEdges }
 #nextmove svg { transform: scaleX(-1) }
@@ -50,13 +49,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #FFC93C; outline-offs
 .strip button[aria-current=true] { border-color: #FFC93C }
 .strip button[aria-current=true] b { background: #FFC93C; color: #16151F }
 
-/* faces zoomed in on a small screen: one row of emotions stays on top, so the face is always in view */
-.tall .emos { display: flex; flex-wrap: nowrap; overflow-x: auto; position: sticky; top: 60px; z-index: 1; margin-top: -8px; padding-block: 8px; background: #16151F; scrollbar-width: none }
-.tall .emos button { flex: none; padding: 0 12px }
-
 .cards { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 28px 20px }
 #powercards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr)) }
-#facecards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 384px), 1fr)) }
 .card { scroll-margin-top: 72px }
 .card header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
 .card h3 { margin: 0 }
@@ -64,8 +58,8 @@ button:focus-visible, a:focus-visible { outline: 3px solid #FFC93C; outline-offs
 .card header button { padding: 0 12px }
 .flagged header button { background: var(--red); color: #16151F }
 .panels { display: block; width: 100%; min-height: 0; background: none; border: 0; border-radius: 0; padding: 0 }
-.emos { display: flex; flex-wrap: wrap; gap: 6px }
-.facestage .bar { padding: 6px 0 10px }
+.moods { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-top: 8px }
+.moods span { font: 22.5px/1 "Jersey 15", "Trebuchet MS", sans-serif; padding: 0 6px 0 2px }
 
 .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 20px; margin-top: 18px; font-size: 15px }
 .swatches span { display: flex; margin-top: 5px }
@@ -74,7 +68,7 @@ button:focus-visible, a:focus-visible { outline: 3px solid #FFC93C; outline-offs
   .tools { position: sticky; bottom: var(--foot); z-index: 1; display: flex; flex-wrap: wrap; gap: 0 16px; padding-bottom: 10px; margin-bottom: -10px; background: #16151F }
   .step { position: static; padding-bottom: 0 }
   .step + .bar { padding-top: 10px }
-  #movecards { grid-template-columns: repeat(auto-fill, minmax(426px, 1fr)) }
+  #movecards, #emotecards { grid-template-columns: repeat(auto-fill, minmax(426px, 1fr)) }
 }
 .notes { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #16151F; color: #fff; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 2 }
 .notes[hidden] { display: none }
@@ -94,10 +88,10 @@ button:focus-visible, a:focus-visible { outline: 3px solid #FFC93C; outline-offs
   nav a { font-size: 22.5px; padding: 0 9px }
   .band { scroll-margin-top: 38px }
   .red { padding: 0 }
-  .stage, .facestage { border-radius: 0; padding: 8px 0; scroll-margin-top: 59px }
-  .stage .bar, .stage > .small span, .strip, .facestage .bar, .emos, .hint { padding-inline: 12px }
+  .stage { border-radius: 0; padding: 8px 0; scroll-margin-top: 59px }
+  .stage .bar, .stage > .small span, .strip, .moods, .hint { padding-inline: 12px }
   .hint { max-width: none }
-  .facestage, .panels { margin-inline: calc(-1 * var(--side)); width: calc(100% + 2 * var(--side)) }
+  .panels { margin-inline: calc(-1 * var(--side)); width: calc(100% + 2 * var(--side)) }
   .view { border-radius: 0 }
   .arrow { width: 44px }
   #back { padding: 0 10px }
@@ -105,9 +99,9 @@ button:focus-visible, a:focus-visible { outline: 3px solid #FFC93C; outline-offs
   .notes button { padding: 0 10px }
   .bar .three { display: grid; grid-template-columns: repeat(3, 1fr); width: 100% }
   .bar .three button { padding: 0 4px }
-  .facestage:not(.tall) .emos { display: grid; grid-template-columns: 1fr 1fr 1fr 1.16fr }
-  .facestage:not(.tall) .emos button { padding: 0; font-size: 14px }
-  #tour { grid-column: span 3 }
+  .moods { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none }
+  .moods button { flex: none; padding: 0 12px }
+  .moods span { flex: none }
 }
 @media (max-width: 385px) {
   nav a { padding: 0 6px }
@@ -120,11 +114,5 @@ button:focus-visible, a:focus-visible { outline: 3px solid #FFC93C; outline-offs
   nav a { padding: 0 4px; font-size: 20px }
   .top button { padding: 0 7px; font-size: 14px }
   .bar .three button { padding: 0 }
-  .bar .three button, .facestage:not(.tall) .emos button { font-size: 13px }
-}
-/* a phone held sideways: the face comes right under the buttons */
-@media (max-height: 500px) {
-  .facestage { display: flex; flex-direction: column }
-  .facestage .bar { order: 1; padding: 10px 0 2px }
-  .facestage .pair { margin-top: 8px }
+  .bar .three button { font-size: 13px }
 }
