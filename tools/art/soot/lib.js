@@ -1,0 +1,63 @@
+// Shared helpers for authoring Soot's animations.
+import { BASE, core, cropRows, W, H, OX, GY } from './rig.js';
+import { C } from '../../../src/art/palette.js';
+
+// Turn a whole pose by k x 45 degrees around a point (somersaults). Head turns with it.
+export function spin(pose, k, cx = 0, cy = -15) {
+  const p = { ...BASE, ...pose }, a = (k * Math.PI) / 4, co = Math.cos(a), si = Math.sin(a);
+  const R = ([x, y, r]) => {
+    const dx = x - cx, dy = y - cy, o = [cx + dx * co - dy * si, cy + dx * si + dy * co];
+    if (r !== undefined) o.push(r + k);
+    return o;
+  };
+  const h = R([p.head[0], p.head[1] - 18.5]);
+  return { ...p, hip: R(p.hip), chest: R(p.chest), nfoot: R(p.nfoot), ffoot: R(p.ffoot), narm: R(p.narm), farm: R(p.farm),
+    tail: R(p.tail), head: [Math.round(h[0]), Math.round(h[1] + 18.5)], turn: (p.turn || 0) + k };
+}
+// Move everything (feet included) by whole pixels.
+export function shift(pose, dx, dy) {
+  const p = { ...BASE, ...pose }, m = (v) => [v[0] + dx, v[1] + dy, ...v.slice(2)];
+  return { ...p, hip: m(p.hip), chest: m(p.chest), head: m(p.head), nfoot: m(p.nfoot), ffoot: m(p.ffoot), narm: m(p.narm), farm: m(p.farm), tail: m(p.tail) };
+}
+// Move the upper body only (hips, chest, head, paws, tail); planted feet stay put.
+export function bob(pose, dx, dy) {
+  const p = { ...BASE, ...pose }, m = (v) => [v[0] + dx, v[1] + dy, ...v.slice(2)];
+  return { ...p, hip: m(p.hip), chest: m(p.chest), head: m(p.head), narm: m(p.narm), farm: m(p.farm), tail: m(p.tail) };
+}
+
+// Effects layer: a small pixel canvas using effect colours '1' (hottest) to '5' (darkest),
+// or any other palette character. Coordinates match the pose space (ground centre = 0,0).
+export class Fx {
+  constructor(w = 160, h = 128) { this.w = w; this.h = h; this.ox = w >> 1; this.gy = h - 32; this.b = new Uint8Array(w * h); }
+  px(x, y, c) { x = Math.round(x) + this.ox; y = Math.round(y) + this.gy; if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.b[y * this.w + x] = c === '.' ? 0 : C[c]; }
+  line(x0, y0, x1, y1, c, size = 1) { const n = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let k = 0; k <= n; k++) this.rect(x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n, size, size, c); }
+  rect(x, y, w, h, c) { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) this.px(x + i, y + j, c); }
+  disc(x, y, r, c, ry = r) { for (let j = -Math.ceil(ry); j <= ry; j++) for (let i = -Math.ceil(r); i <= r; i++) if ((i * i) / (r * r) + (j * j) / (ry * ry) < 1) this.px(x + i, y + j, c); }
+  // Ring with a chosen pixel width; from/to are angles in radians (0 = right, clockwise)
+  ring(x, y, r, c, { ry = r, width = 1, from = 0, to = Math.PI * 2, dash = 0 } = {}) {
+    const n = Math.ceil(Math.max(r, ry) * 7);
+    for (let k = 0; k <= n; k++) { const a = from + ((to - from) * k) / n; if (dash && Math.floor(k / dash) & 1) continue; for (let q = 0; q < width; q++) this.px(x + Math.cos(a) * (r - q), y + Math.sin(a) * (ry - q * (ry / r)), c); }
+  }
+  stamp(rows, x, y, flip = false) { rows.forEach((s, j) => [...(flip ? [...s].reverse() : s)].forEach((ch, i) => { if (ch !== '.') this.px(x + i, y + j, ch); })); }
+  // A few ready-made pixel pieces
+  spark(x, y, s, c = '1', c2 = '3') { this.px(x, y, c); for (let k = 1; k <= s; k++) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) this.px(x + dx * k, y + dy * k, k === s ? c2 : c); }
+  out() { return this.b.some(Boolean) ? cropRows(this.b, this.w, this.h, this.ox, this.gy) : null; }
+}
+
+// Bake one animation definition into final frame data.
+export function bakeAnim(def) {
+  const frames = def.frames.map((f, i) => {
+    const pose = f.pose || f, base = f.core || core(pose), rows = base.rows.map((r) => [...r]);
+    for (const [x, y, ch] of f.touch || []) { const r = rows[y - base.y]; if (r && r[x - base.x] !== undefined) r[x - base.x] = ch; else throw new Error(`${def.name} frame ${i}: touch-up ${x},${y} is outside the sprite`); }
+    const out = { ...base, rows: rows.map((r) => r.join('')), ms: f.ms || def.ms || 100 };
+    if (f.vel || def.vel) out.vel = f.vel || def.vel;
+    if (f.form || def.form) out.form = f.form || def.form;
+    if (f.ground ?? def.ground) out.ground = 1;
+    const fx = f.fx ? f.fx(new Fx(), new Fx()) : null;
+    if (fx) { const b = fx.back && fx.back.out(), t = fx.front && fx.front.out(); if (b) out.back = b; if (t) out.front = t; }
+    if (f.hide) out.hide = 1;
+    return out;
+  });
+  return { name: def.name, title: def.title || def.name, group: def.group || 'move', loop: def.loop !== false, power: def.power || 'none', speed: def.speed || 0, frames };
+}
+export { BASE, core };

@@ -1,0 +1,7 @@
+{
+  "name": "soot-the-rift-rabbit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "SOOT: THE RIFT RABBIT - a 2D pixel-art platformer in plain HTML5 Canvas and JavaScript"
+}
