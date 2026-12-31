@@ -137,7 +137,7 @@ function body(pic, p) {
 
 function ear(pic, root, a, b, far) {
   const L = earLine(root[0], root[1], a, b, 78), left = [], right = [], n = L.length - 1;
-  const w = (t) => (t < 0.5 ? 11 + (t / 0.5) * 6 : 17 * Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.515) ** 2.4)));
+  const w = (t) => (t < 0.5 ? 11 + Math.sin(t * Math.PI) * 6 : 17 * Math.sqrt(Math.max(0, 1 - ((t - 0.5) / 0.515) ** 2.4)));
   for (let i = 0; i <= n; i++) {
     const q = L[Math.max(0, i - 1)], r = L[Math.min(n, i + 1)], dx = r[0] - q[0], dy = r[1] - q[1], d = Math.hypot(dx, dy) || 1, W = w(L[i][2]);
     left.push([L[i][0] + (dy / d) * W, L[i][1] - (dx / d) * W]); right.unshift([L[i][0] - (dy / d) * W, L[i][1] + (dx / d) * W]);
@@ -169,12 +169,15 @@ function scarf(pic, p, hx) {
   // tail streaming out behind him
   const T = [];
   for (let i = 0; i <= 10; i++) { const u = i / 10; T.push([x0 - 30 - u * 62, y + 12 + u * (26 - p.wind * 30) + Math.sin(u * 5 - p.sway) * (2 + u * 6)]); }
-  const up = T.map(([x, Y], i) => [x, Y - 7.5 - Math.sin(i * 0.9) * 1.2]), dn = T.map(([x, Y], i) => [x, Y + 8.5 + Math.sin(i * 0.7) * 1.4]).reverse();
+  // cut on a slant, a little wider at the end, with a sewn hem
+  const slant = (i) => Math.max(0, i - 7) * 1.7;
+  const up = T.map(([x, Y], i) => [x - slant(i), Y - 7 - i * 0.22]), dn = T.map(([x, Y], i) => [x + slant(i) * 0.4, Y + 8 + i * 0.22]).reverse();
   const clothe = (l, x, Y) => { l += dith(x, Y) * 0.2; return l < 0.26 ? SS : l < 0.86 ? SC : SL; };
   const mt = mask([...up, ...dn]);
   paint(pic, mt, (x, Y) => {
     const u = clamp((x0 - 30 - x) / 62, 0, 1), i = Math.min(9, Math.floor(u * 10)), f = u * 10 - i, c = lerp(T[i][1], T[i + 1][1], f);
-    const v = (Y - c) / 8;
+    const v = (Y - c) / 8, hem = x - (T[10][0] - 5.1 + (Y - T[10][1] + 9.2) * 0.37);
+    if (hem > 4.4 && hem < 5.5) return SS;
     return clothe(0.6 - v * 0.42 + Math.sin(u * 13 - p.sway + v * 1.1) * 0.22, x, Y);
   }, { line: SO });
   // the wrap around his neck: two soft rolls of cloth
@@ -197,8 +200,8 @@ function scarf(pic, p, hx) {
   }, { line: SO });
 }
 
-const HEADPTS = [[-14, -36], [14, -36], [31, -27.5], [41, -13], [45, 3], [45.5, 12], [53, 17, 1], [46.5, 19.5, 1], [51, 26.5, 1], [42.5, 26, 1], [43, 33, 1], [31, 32], [17, 36], [-15, 36.5], [-31, 32.5],
-  [-44, 34, 1], [-43.5, 27, 1], [-52, 27.5, 1], [-47.5, 20, 1], [-54, 17.5, 1], [-46.5, 12], [-46, 3], [-42, -13], [-31, -28]];
+const HEADPTS = [[-14, -36], [14, -36], [31, -27.5], [41, -13], [45, 3], [45.5, 12], [53, 17, 1], [46.5, 19.5, 1], [51, 26.5, 1], [42, 27, 1], [46.5, 35, 1], [36, 32.8], [17, 36], [-15, 36.5], [-36, 33.4],
+  [-47.5, 36, 1], [-43, 28, 1], [-52, 27.5, 1], [-47.5, 20, 1], [-54, 17.5, 1], [-46.5, 12], [-46, 3], [-42, -13], [-31, -28]];
 export const EYE = { nx: -19.4, fx: 19, y: -2.5, w: 13, h: 16.5 };
 
 function head(pic, p, S) {
@@ -226,7 +229,7 @@ function head(pic, p, S) {
   for (const s of [-1, 1]) brow(pic, p, S, s);
   muzzle(pic, p, S);
   if (p.sweat > 0.05) drop(pic, ...S(39, -29 + p.sweat * 10), 4);
-  if (p.puff > 0.04 && p.puff < 0.97) sigh(pic, ...S(26 + p.puff * 26, 30 - p.puff * 9), p.puff);
+  if (p.puff > 0.04 && p.puff < 0.97) sigh(pic, ...S(58 + p.puff * 22, 27 - p.puff * 9), p.puff);
 }
 
 // side: -1 near eye, 1 far eye. Mirrored exactly, so both eyes always match.
@@ -331,13 +334,14 @@ function muzzle(pic, p, S) {
   paint(pic, N, (x, y) => (x - cx < -1 && y - cy < -1 && x - cx > -5 ? E8 : x - cx + (y - cy) * 1.4 > 4 ? E6 : E7));
 }
 
-// A small pixel cloud of breath that grows and breaks up.
+// A small pixel cloud of breath that drifts off, grows and breaks up.
 function sigh(pic, x, y, k) {
-  const r = 3 + k * 4.5;
-  for (const [dx, dy, q] of [[0, 0, 1], [r * 1.1, -r * 0.35, 0.78], [-r * 0.95, r * 0.2, 0.62]]) for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) {
-    const d = Math.hypot(i, j) / (r * q), X = Math.round(x + dx) + i, Y = Math.round(y + dy) + j;
-    if (d >= 1 || X < 0 || X >= PW || Y < 0 || Y >= PH || (k > 0.6 && (X + Y) & 1)) continue;
-    pic.b[Y * PW + X] = d > 0.72 && i + j > 0 ? R : A5;
+  const r = 3.2 + k * 3.6, blobs = [[0, 0, r], [r * 1.25, -r * 0.3, r * 0.8], [-r * 1.05, r * 0.25, r * 0.66], [r * 0.35, -r * 0.75, r * 0.7]];
+  const inside = (X, Y) => blobs.some(([dx, dy, q]) => (X + 0.5 - x - dx) ** 2 + (Y + 0.5 - y - dy) ** 2 < q * q);
+  for (let Y = Math.floor(y - 14); Y < y + 14; Y++) for (let X = Math.floor(x - 18); X < x + 20; X++) {
+    if (X < 0 || X >= PW || Y < 0 || Y >= PH || (k > 0.7 && (X + Y) & 1)) continue;
+    if (inside(X, Y)) pic.b[Y * PW + X] = !inside(X + 2, Y + 2) ? T2 : T3;
+    else if (inside(X + 1, Y) || inside(X - 1, Y) || inside(X, Y + 1) || inside(X, Y - 1)) pic.b[Y * PW + X] = R;
   }
 }
 

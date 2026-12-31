@@ -77,7 +77,7 @@ EMOTIONS.asleep = {
 export const EMOTION_NAMES = ['happy', 'curious', 'scared', 'sad', 'crying', 'angry', 'determined', 'shocked', 'tired', 'relieved', 'laughing'];
 
 // How quickly each feature moves [pull, damping]: eyes snap, brows follow, ears swing.
-const RATE = { open: [0.5, 0.9], low: [0.42, 0.85], slant: [0.42, 0.85], pupil: [0.34, 0.72], gx: [0.5, 1], gy: [0.5, 1], brow: [0.32, 0.7], browIn: [0.32, 0.72], na: [0.16, 0.4], nb: [0.12, 0.34], fa: [0.14, 0.38], fb: [0.11, 0.33], hx: [0.3, 0.8], hy: [0.26, 0.62], tilt: [0.24, 0.7], tears: [0.05, 0.5], well: [0.08, 0.6], blush: [0.1, 0.6], sweat: [0.2, 0.8], paws: [0.2, 0.7] };
+const RATE = { open: [0.5, 0.9], low: [0.42, 0.85], slant: [0.42, 0.85], pupil: [0.34, 0.72], gx: [0.5, 1], gy: [0.5, 1], brow: [0.32, 0.7], browIn: [0.32, 0.72], na: [0.16, 0.4], nb: [0.12, 0.34], fa: [0.14, 0.38], fb: [0.11, 0.33], hx: [0.3, 0.8], hy: [0.26, 0.62], tilt: [0.24, 0.7], tears: [0.05, 0.5], well: [0.08, 0.6], blush: [0.1, 0.6], sweat: [0.45, 0.9], paws: [0.2, 0.7] };
 
 export class Face {
   constructor(emotion = 'neutral') {
