@@ -190,7 +190,7 @@ const call = { head: [1, 0], hip: [0.5, -5.8], chest: [1, -9], narm: [-3, -14], 
 const palms = (nx, fx, y) => [...[nx, fx].flatMap((x) => [[x, y, 'R'], [x + 1, y, 'R'], [x, y + 1, 'R'], [x + 1, y + 1, 'R']]), [nx - 1, y, 'K'], [nx - 1, y + 3, 'K']];
 const echoPose = [
   { ms: 150, pose: { head: [-1, 0], hip: [0.8, -6], chest: [0.4, -9.4], narm: [-6, -6.2], farm: [5.6, -5.8], nelb: -0.6, eye: 'open', mouth: 'calm', ears: [-0.7, -0.3, -0.45, -0.2] } },
-  { ms: 240, pose: { head: [-1, -2], hip: [0.5, -6.7], chest: [1.8, -11], narm: [-5.6, -7.6], farm: [6.6, -7.6], nelb: -1.2, felb: -0.8, tail: [-6.8, -5.4], eye: 'closed', mouth: 'calm', ears: [-1.25, -0.4, -1.05, -0.4] } },
+  { ms: 240, pose: { head: [-1, -2], hip: [0.5, -6.7], chest: [1.8, -11], narm: [-5.6, -7.6], farm: [6.6, -7.6], nelb: -1.2, felb: -0.8, tail: [-6.8, -5.4], eye: 'closed', mouth: 'calm', ears: [-1.3, -0.3, -0.75, -0.35] } },
   { ms: 80, vel: [1.4, 0.2], pose: { ...call, head: [2, 1], hip: [0.5, -5.4], chest: [1.8, -8.2], narm: [-2, -13], farm: [7, -13], eye: 'wide', ears: [0.7, 0.4, 1.35, 0.5] }, touch: palms(-3, 6, -14) },
   { ms: 80, vel: [1.4, 0.2], pose: { ...call, eye: 'wide', ears: [0.15, 0.25, 0.85, 0.35] }, touch: palms(-4, 5, -15) },
   { ms: 80, vel: [1.4, 0.2], pose: { ...call, eye: 'open', ears: [0.4, 0.25, 1.1, 0.35] }, touch: palms(-4, 5, -15) },
@@ -198,13 +198,13 @@ const echoPose = [
   { ms: 110, vel: [0.8, 0.3], pose: { narm: [-6.4, -7], farm: [6.8, -7], nelb: -0.6, felb: 0.6, eye: 'open', mouth: 'calm', ears: [0, 0.1, 0.95, 0.35] } },
   { ms: 340, pose: { head: [1, 0], chest: [0.9, -9], eye: 'open', look: [1, 0], mouth: 'smile', ears: [-0.2, -0.05, 0.95, 0.35] } },
 ];
-// Sound rings around his head, 2 px wide: a bright leading edge and a deeper trailing edge. The
-// gaps of every second ring sit where its neighbours are solid, like laid bricks, so the eye can
-// follow each ring outward. The ears fill the top of a small ring, so it is only a pair of brackets.
-// All stop short of the ground. dash = [on, off] pixels.
-const SMALL = [[5, 33], [175, 33]], ODD = [[5, 33], [90, 38], [175, 33]], EVEN = [[46, 35], [134, 35]]; // arcs: middle and half length in degrees, 0 = ahead, 90 = above
+// Sound rings around his head, 2 px wide: a bright leading edge and a softer trailing edge, both
+// paler than the scarf. A ring keeps the same three arcs all its life and only grows, so the eye
+// can follow it outward. The ears fill the top of a small ring, so it starts as a pair of brackets.
+// The side arcs end above the scarf. dash = [on, off] pixels.
+const SMALL = [[1, 13], [179, 13]], RING = [[14, 24], [90, 33], [166, 24]]; // arcs: middle and half length in degrees, 0 = ahead, 90 = above
 function wave(c, arcs, radius, [lead, trail], dash = null) {
-  const cx = 1.5, cy = -18.5, r = radius + 0.35;
+  const cx = 1.5, cy = -18.5, r = radius + 0.35, dots = new Map(), has = (x, y) => (dots.has(x + ',' + y) ? 1 : 0);
   for (let y = Math.floor(cy - r - 1); y <= -2; y++) for (let x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) {
     const dx = x + 0.5 - cx, dy = y + 0.5 - cy, d = Math.hypot(dx, dy);
     if (d > r || d <= r - 2) continue;
@@ -215,16 +215,17 @@ function wave(c, arcs, radius, [lead, trail], dash = null) {
       const along = (off(arc) * Math.PI * radius) / 180, k = Math.round(along / (dash[0] + dash[1])), mid = k * (dash[0] + dash[1]);
       if (Math.abs(along - mid) > dash[0] / 2 || ((mid + dash[0] / 2) * 180) / Math.PI / radius > arc[1]) continue;
     }
-    c.px(x, y, d > r - 1 ? lead : trail);
+    dots.set(x + ',' + y, [x, y, d > r - 1 ? lead : trail]);
   }
+  for (const [x, y, ch] of dots.values()) if (has(x - 1, y) + has(x + 1, y) + has(x, y - 1) + has(x, y + 1) > 1) c.px(x, y, ch); // no loose pixels at the ends
 }
 const echoFx = [ // two pulses, one every second frame, each moving out about 6 px a frame
   null, null,
-  (b) => { wave(b, SMALL, 13, ['1', '4']); },
-  (b) => { wave(b, ODD, 20, ['1', '4']); },
-  (b) => { wave(b, ODD, 25, ['2', '4']); wave(b, SMALL, 14, ['1', '4']); },
-  (b) => { wave(b, ODD, 30, ['3', '5'], [6, 4]); wave(b, EVEN, 20, ['1', '4']); },
-  (b) => { wave(b, ODD, 34, ['4', '5'], [4, 7]); wave(b, EVEN, 26, ['3', '5'], [6, 4]); },
+  (b) => { wave(b, SMALL, 16, ['1', '3']); },
+  (b) => { wave(b, RING, 23, ['1', '3']); },
+  (b) => { wave(b, RING, 29, ['2', '3']); wave(b, SMALL, 16, ['1', '3']); },
+  (b) => { wave(b, RING, 34, ['3', '4'], [6, 4]); wave(b, RING, 23, ['1', '3']); },
+  (b) => { wave(b, RING, 39, ['4', '5'], [4, 7]); wave(b, RING, 29, ['3', '4'], [5, 3]); },
   null,
 ];
 const echo = {

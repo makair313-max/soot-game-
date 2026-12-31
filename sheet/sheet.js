@@ -2,6 +2,7 @@
 import { SOOT } from '../src/sprites/soot.js';
 import { SootPlayer } from '../src/art/soot/player.js';
 import { W, H, OX, GY } from '../src/art/soot/compose.js';
+import { earLine, EAR_LEN } from '../src/art/soot/ears.js';
 import { C, COLORS, POWERS, paletteFor } from '../src/art/palette.js';
 import { draw, PCOL, PW, PH } from '../src/art/soot/portrait.js';
 import { Face, EMOTIONS, EMOTION_NAMES } from '../src/art/soot/emotions.js';
@@ -9,70 +10,102 @@ import { Face, EMOTIONS, EMOTION_NAMES } from '../src/art/soot/emotions.js';
 const $ = (id) => document.getElementById(id);
 const MOVES = ['idle', 'walk', 'run', 'jump', 'doublejump', 'fall', 'land', 'crouch', 'wallslide', 'climb', 'swim', 'kick', 'hurt', 'defeated', 'victory', 'turn', 'lookup', 'nap'].filter((n) => SOOT[n]);
 const POWER_ORDER = ['drill', 'volt', 'ember', 'copter', 'mirror', 'shrink', 'tinyidle', 'tinyrun', 'echo', 'ghost', 'star', 'prism'].filter((n) => SOOT[n]);
+const ALL = [...MOVES, ...POWER_ORDER], MOODS = ['neutral', ...EMOTION_NAMES, 'asleep'];
 const DARK = '#0E0B20', LIGHT = '#BFE8FF', GROUND = [['#3A2A6A', '#4C3A85'], ['#7CC35B', '#5A8F4E']];
+const TICK = 1000 / 60;
 const dpr = () => Math.max(1, window.devicePixelRatio || 1);
+const px = (css) => Math.round(css * dpr()); // whole device pixels
+const wide = (el) => Math.floor(el.getBoundingClientRect().width * dpr() + 0.02);
 let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// ---------------------------------------------------------------- pictures
+// Every canvas holds one pixel per sprite pixel. It is shown at a whole number of device pixels
+// (s) per sprite pixel, on the device pixel grid, so the art is always sharp and even.
+function newCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+function newPic() { const c = newCanvas(1, 1), box = document.createElement('div'); box.className = 'pic'; box.append(c); c.box = box; return c; }
+function size(cv, w, h, s) { // w, h: device pixels on screen
+  const r = dpr(); cv.width = Math.ceil(w / s); cv.height = Math.ceil(h / s);
+  cv.style.transform = `scale(${s / r})`; // a scale stays exact; a width in css pixels gets rounded
+  cv.box.style.width = `${w / r}px`; cv.box.style.height = `${h / r}px`;
+}
+function snap(cv) { // nudge a picture onto the device pixel grid when the page layout lands in between
+  const b = cv.box; b.style.left = b.style.top = '0px';
+  const q = b.getBoundingClientRect(), r = dpr(), x = q.left * r, y = (q.top + scrollY) * r;
+  b.style.left = `${(Math.round(x) - x) / r}px`; b.style.top = `${(Math.round(y) - y) / r}px`;
+}
+
 // ---------------------------------------------------------------- drawing
-const sprite = OffscreenOrCanvas(W, H), sctx = sprite.getContext('2d'), sdata = sctx.createImageData(W, H);
-function OffscreenOrCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const sprite = newCanvas(W, H), sctx = sprite.getContext('2d'), sdata = sctx.createImageData(W, H);
 const layers = new WeakMap();
 function layerCanvas(l, power) {
   if (layers.has(l)) return layers.get(l);
-  const w = l.rows[0].length, h = l.rows.length, c = OffscreenOrCanvas(w, h), x = c.getContext('2d'), d = x.createImageData(w, h), pal = paletteFor(power);
+  const w = l.rows[0].length, h = l.rows.length, c = newCanvas(w, h), x = c.getContext('2d'), d = x.createImageData(w, h), pal = paletteFor(power);
   l.rows.forEach((r, j) => { for (let i = 0; i < w; i++) if (r[i] !== '.') { const o = (j * w + i) * 4, p = pal[C[r[i]]]; d.data[o] = p[0]; d.data[o + 1] = p[1]; d.data[o + 2] = p[2]; d.data[o + 3] = 255; } });
   x.putImageData(d, 0, 0); layers.set(l, c); return c;
 }
-function toSprite(px, power) {
+function toSprite(pix, power) {
   const pal = paletteFor(power), d = sdata.data;
-  for (let i = 0; i < px.length; i++) { const v = px[i], o = i * 4; if (v) { const p = pal[v]; d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255; } else d[o + 3] = 0; }
+  for (let i = 0; i < pix.length; i++) { const v = pix[i], o = i * 4; if (v) { const p = pal[v]; d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255; } else d[o + 3] = 0; }
   sctx.putImageData(sdata, 0, 0);
 }
-function fit(cv, cssH) { // whole device pixels, so every sprite pixel is the same size
-  const w = Math.round(cv.clientWidth * dpr()), h = Math.round(cssH * dpr());
-  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; cv.style.height = `${cssH}px`; }
-}
-// Draw the current sprite buffer + effects with the ground origin at (gx, gy) device px.
-function stampAt(ctx, frame, power, gx, gy, s, flip) {
-  ctx.imageSmoothingEnabled = false;
+// Draw the current sprite buffer + effects with the ground origin at (gx, gy).
+function stampAt(ctx, frame, power, gx, gy, flip) {
+  const layer = (l) => { if (l) ctx.drawImage(layerCanvas(l, power), l.x, l.y); };
   ctx.save(); ctx.translate(gx, gy); if (flip) ctx.scale(-1, 1);
-  if (frame.scene) { const l = frame.scene; ctx.drawImage(layerCanvas(l, power), l.x * s, l.y * s, l.rows[0].length * s, l.rows.length * s); }
-  if (frame.back) { const l = frame.back; ctx.drawImage(layerCanvas(l, power), l.x * s, l.y * s, l.rows[0].length * s, l.rows.length * s); }
-  if (!frame.hide) ctx.drawImage(sprite, -OX * s, -GY * s, W * s, H * s);
-  if (frame.front) { const l = frame.front; ctx.drawImage(layerCanvas(l, power), l.x * s, l.y * s, l.rows[0].length * s, l.rows.length * s); }
+  layer(frame.scene); layer(frame.back);
+  if (!frame.hide) ctx.drawImage(sprite, -OX, -GY);
+  layer(frame.front);
   ctx.restore();
 }
-function backdrop(ctx, x, w, h, gy, light, s, scroll) {
-  ctx.fillStyle = light ? LIGHT : DARK; ctx.fillRect(x, 0, w, h);
-  if (gy === null) return;
-  const [a, b] = GROUND[light ? 1 : 0];
-  ctx.fillStyle = a; ctx.fillRect(x, gy, w, h - gy);
-  ctx.save(); ctx.beginPath(); ctx.rect(x, gy, w, h - gy); ctx.clip(); ctx.fillStyle = b;
-  const step = 16 * s, off = Math.round((((-scroll) % 16) + 16) % 16) * s;
-  for (let X = x - step + off; X < x + w; X += step) ctx.fillRect(X, gy, 8 * s, 2 * s);
-  ctx.restore();
-}
-// Space each animation needs, in sprite pixels.
-function boxOf(a) {
-  let x0 = -20, y0 = -38, x1 = 12, y1 = a.frames.some((f) => f.ground) ? 3 : 2;
-  for (const f of a.frames) {
-    const sz = f.size || 1;
-    x0 = Math.min(x0, f.x - 2, f.knot[0] - 17 * sz); x1 = Math.max(x1, f.x + f.rows[0].length + 2);
-    if (f.en) { y0 = Math.min(y0, f.en[1] - 14 * sz); x1 = Math.max(x1, f.ef[0] + 9 * sz); }
-    y0 = Math.min(y0, f.y - 2); y1 = Math.max(y1, f.y + f.rows.length + 2);
-    for (const l of [f.scene, f.back, f.front]) if (l) { x0 = Math.min(x0, l.x - 1); y0 = Math.min(y0, l.y - 1); x1 = Math.max(x1, l.x + l.rows[0].length + 1); y1 = Math.max(y1, l.y + l.rows.length + 1); }
+// One picture: background, ground and Soot, centred in its box and kept inside it.
+function panel(ctx, x, y, w, h, light, name, frame, scroll = 0, flip = false) {
+  const b = boxes[name], [a, c] = GROUND[light ? 1 : 0];
+  const gy = b.ground ? y + h - (b.y + b.h) : y + ((h - b.h) >> 1) - b.y;
+  const left = x + ((w - b.w) >> 1), gx = flip ? left + b.x + b.w : left - b.x;
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = light ? LIGHT : DARK; ctx.fillRect(x, y, w, h);
+  if (b.ground) {
+    ctx.fillStyle = a; ctx.fillRect(x, gy, w, y + h - gy); ctx.fillStyle = c;
+    const first = (((gx + Math.round(flip ? scroll : -scroll) - x) % 16) + 16) % 16;
+    for (let X = x + first - 16; X < x + w; X += 16) ctx.fillRect(X, gy, 8, 2);
   }
-  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+  stampAt(ctx, frame, SOOT[name].power, gx, gy, flip);
+  ctx.restore();
+}
+// Space each animation needs, in sprite pixels: he is played through once to see how far his
+// ears and scarf really swing.
+function boxOf(a) {
+  const ground = a.frames.some((f) => f.ground), p = new SootPlayer(a);
+  let x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+  const grow = (l, t, r, b) => { if (l < x0) x0 = l; if (t < y0) y0 = t; if (r > x1) x1 = r; if (b > y1) y1 = b; };
+  const ear = (root, a1, b1, k) => { const pts = earLine(root[0], root[1], a1, b1, EAR_LEN * k); for (const [i, m] of [[8, 3], [15, 3.4], [22, 1.6]]) { const [x, y] = pts[i]; grow(x - m, y - m, x + m, y + m); } };
+  for (const f of a.frames) {
+    if (!f.hide) grow(f.x - 1, f.y - 1, f.x + f.rows[0].length + 1, f.y + f.rows.length + 1);
+    for (const l of [f.scene, f.back, f.front]) if (l) grow(l.x, l.y, l.x + l.rows[0].length, l.y + l.rows.length);
+  }
+  const once = a.frames.reduce((t, f) => t + f.ms, 0) / TICK, runs = a.loop ? 1 : 2;
+  for (let r = 0; r < runs; r++) {
+    if (r) p.set(a, true);
+    for (let k = a.loop ? Math.max(once * 2, 90) : once + 24; k > 0; k--) {
+      const f = p.frame, e = p.pose.ears, z = f.size || 1;
+      if (!f.hide && !f.noscarf) for (let i = 2; i < 7; i++) { const [x, y] = p.pose.scarf[i]; grow(x - 2.4, y - 2.4, x + 2.4, y + 2.4); }
+      if (!f.hide && f.en && k & 1) { ear(f.en, e[0], e[1], z); ear(f.ef, e[2], e[3], z); }
+      p.step();
+    }
+  }
+  x0 = Math.floor(x0); x1 = Math.ceil(x1); y0 = Math.floor(y0) - 2; y1 = ground ? Math.max(5, Math.ceil(y1) + 1) : Math.ceil(y1) + 2;
+  return { x: x0, y: y0, w: x1 - x0, h: y1 - y0, ground };
 }
 const boxes = {};
-for (const n in SOOT) boxes[n] = boxOf(SOOT[n]);
+for (const n of ALL) boxes[n] = boxOf(SOOT[n]);
 
 // ---------------------------------------------------------------- flags
 let flags = {};
 try { flags = JSON.parse(localStorage.getItem('soot-sheet-flags') || '{}'); } catch { flags = {}; }
 function flagUI() {
   const n = Object.keys(flags).length;
-  $('notes').hidden = !n; $('count').textContent = n === 1 ? '1 flagged for changes' : `${n} flagged for changes`;
+  $('notes').hidden = !n; $('count').textContent = `${n} flagged`;
+  document.documentElement.style.setProperty('--foot', `${$('notes').offsetHeight}px`); // the frame buttons sit above the bar
   document.querySelectorAll('.card').forEach((c) => { const on = !!flags[c.dataset.key]; c.classList.toggle('flagged', on); const b = c.querySelector('header button'); b.textContent = on ? 'Flagged' : 'Flag'; b.setAttribute('aria-pressed', on); });
   try { localStorage.setItem('soot-sheet-flags', JSON.stringify(flags)); } catch { /* private mode: flags last for this visit */ }
 }
@@ -84,8 +117,11 @@ $('copy').onclick = async () => {
 $('clear').onclick = () => { flags = {}; flagUI(); };
 
 // ---------------------------------------------------------------- cards
-const visible = new Set();
-const seeCards = new IntersectionObserver((es) => es.forEach((e) => (e.isIntersecting ? visible.add(e.target.card) : visible.delete(e.target.card))), { rootMargin: '80px' });
+const cards = {}, visible = new Set();
+const seeCards = new IntersectionObserver((es) => es.forEach((e) => {
+  const c = e.target.card;
+  if (e.isIntersecting) { visible.add(c); c.cv.forEach(snap); if (c.shots) c.dirty = true; else c.draw(); } else visible.delete(c);
+}), { rootMargin: '150px' });
 function shell(parent, key, title, sub, label) {
   const el = document.createElement('article'); el.className = 'card'; el.dataset.key = key;
   el.innerHTML = '<header><h3></h3><span></span><button type="button">Flag</button></header>';
@@ -93,127 +129,193 @@ function shell(parent, key, title, sub, label) {
   el.querySelector('button').onclick = () => { if (flags[key]) delete flags[key]; else flags[key] = label; flagUI(); };
   parent.append(el); return el;
 }
+// Dark and light side by side when they fit, one above the other when they do not.
+// w: device pixels to fill, need: sprite pixels. Gives the width of the dark one and the rows.
+function twoUp(w, need, s) { const all = w / s; return need <= Math.floor(all / 2) ? [Math.round(all / 2), 1] : [Math.ceil(all), 2]; }
+
 class AnimCard {
   constructor(name, parent) {
-    const a = SOOT[name], b = boxes[name];
-    this.a = a; this.b = b; this.p = new SootPlayer(a); this.hold = 0; this.scroll = 0;
-    const el = shell(parent, name, a.title, `${a.frames.length} frames`, a.title);
-    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'panels'; btn.setAttribute('aria-label', `Inspect ${a.title}`);
-    this.cv = [0, 1, 2].map((i) => { const c = document.createElement('canvas'); if (i === 2) c.className = 'one'; else { c.style.flexBasis = `${b.w * 4}px`; c.style.width = `${b.w * 4}px`; } btn.append(c); return c; });
-    btn.onclick = () => { select(name); document.querySelector('.stage').scrollIntoView({ block: 'start', behavior: playing ? 'smooth' : 'auto' }); };
-    el.append(btn); el.card = this; seeCards.observe(el);
+    const a = SOOT[name];
+    this.name = name; this.a = a; this.p = new SootPlayer(a); this.hold = 0; this.loops = 0; this.scroll = 0; this.cv = [newPic(), newPic()];
+    const el = shell(parent, name, a.title, `${a.frames.length} frames`, a.title), btn = document.createElement('button');
+    btn.type = 'button'; btn.className = 'panels'; btn.setAttribute('aria-label', `Inspect ${a.title}`); btn.append(...this.cv.map((c) => c.box));
+    btn.onclick = () => { select(name); go($('stage')); };
+    el.append(btn); el.card = this; this.el = el; this.host = btn; cards[name] = this;
   }
-  step() { advance(this); }
+  fit(w, most = px(4), h = boxes[this.name].h) { // zoomed in on top, normal size below
+    const b = boxes[this.name], s = Math.max(1, Math.min(most, Math.floor(w / b.w))), s1 = px(1);
+    [this.half, this.rows] = twoUp(w, b.w, s); this.h = h;
+    size(this.cv[0], w, (h * this.rows + this.rows - 1) * s, s); size(this.cv[1], w, h * s1, s1);
+    this.half1 = Math.round((this.rows > 1 ? w / 2 : this.half * s) / s1);
+  }
+  step(tick) { advance(this); if (tick & 1) this.dirty = true; }
   draw() {
-    const { a, b, p } = this, f = p.frame, ground = a.frames.some((q) => q.ground), r = dpr();
-    toSprite(p.pixels(), a.power);
-    this.cv.forEach((cv, i) => {
-      const css = i === 2 ? b.h + 4 : b.h * 4;
-      fit(cv, css);
-      const ctx = cv.getContext('2d'), s = Math.max(1, Math.round((i === 2 ? 1 : 4) * r));
-      const base = Math.round((cv.height - b.h * s) / 2 - b.y * s);
-      for (const n of i === 2 ? [0, 1] : [i]) {
-        const w = i === 2 ? Math.round(cv.width / 2) : cv.width, x = i === 2 ? n * w : 0;
-        backdrop(ctx, x, w, cv.height, ground ? base : null, n === 1, s, this.scroll);
-        stampAt(ctx, f, a.power, x + Math.round(w / 2 - (b.x + b.w / 2) * s), base, s, false);
-      }
-    });
+    const { cv: [big, small], name, half, half1, rows, scroll, h } = this, f = this.p.frame, x = big.getContext('2d'), y = small.getContext('2d');
+    toSprite(this.p.pixels(), this.a.power); this.dirty = false;
+    panel(x, 0, 0, half, h, false, name, f, scroll);
+    if (rows > 1) panel(x, 0, h + 1, half, h, true, name, f, scroll); else panel(x, half, 0, big.width - half, h, true, name, f, scroll);
+    panel(y, 0, 0, half1, h, false, name, f, scroll); panel(y, half1, 0, small.width - half1, h, true, name, f, scroll);
   }
 }
-// Shared clock for cards and stage: one-shot animations rest on their last frame, then replay.
-function advance(o, rate = 1) {
-  const p = o.p;
-  if (p.done) { p.sim(); if (++o.hold > 48) { o.hold = 0; p.set(o.a, true); } } else { p.step(); if (o.a.speed) o.scroll += (o.a.speed / 60) * rate; }
+// Shared clock for cards and stage. One-shot animations rest on their last frame, then replay.
+// A loop with an intro starts over from the intro after four times round.
+function advance(o) {
+  const { p, a } = o;
+  if (p.done) { p.sim(); if (++o.hold > 48) { o.hold = 0; o.p.set(a, true); } return; }
+  const i = p.i, left = p.left;
+  p.step();
+  if (a.speed) o.scroll += a.speed / 60;
+  if (a.loopFrom && p.i <= i && p.left > left && ++o.loops >= 4) { o.loops = 0; p.set(a, true); }
 }
 
 // ---------------------------------------------------------------- stage
-const stage = { a: null, p: null, hold: 0, scroll: 0, run: playing, rate: 1, zoom: 4, flip: false, acc: 0, cv: [] };
-stage.cv = [0, 1].map(() => { const c = document.createElement('canvas'); $('stagepair').append(c); return c; });
+const views = (host) => [0, 1].map(() => { const v = document.createElement('div'), c = newPic(); v.className = 'view'; v.append(c.box); host.append(v); c.view = v; return c; });
+// Both backgrounds show the same part of a wide picture.
+function together(list) { list.forEach((c, i) => c.view.addEventListener('scroll', () => { const o = list[1 - i].view; if (Math.abs(o.scrollLeft - c.view.scrollLeft) > 1) o.scrollLeft = c.view.scrollLeft; }, { passive: true })); }
+// Give a pair of views the height h. A picture wider than its panel can be scrolled, and starts
+// with `mid` in the middle. need, h, mid: sprite pixels.
+function fitPair(host, list, hint, s, need, h, mid) {
+  const [, rows] = twoUp(wide(host) - px(6), need, s);
+  host.style.gridTemplateColumns = `repeat(${3 - rows}, minmax(0, 1fr))`;
+  const w = Math.min(...list.map((c) => wide(c.view)));
+  list.forEach((c) => size(c, Math.max(w, need * s), h * s, s));
+  list.forEach((c) => { c.view.scrollLeft = (mid * s) / dpr() - c.view.clientWidth / 2; snap(c); });
+  hint.hidden = need * s <= w;
+}
+const stage = { a: null, p: null, hold: 0, loops: 0, scroll: 0, run: playing, rate: 1, zoom: 4, flip: false, acc: 0, seen: true, shown: -1, btns: [], cv: views($('stagepair')), small: newPic() };
+together(stage.cv); $('stagesmall').append(stage.small.box);
 function select(name) {
-  stage.a = SOOT[name]; stage.name = name; stage.p = new SootPlayer(stage.a); stage.hold = 0; stage.scroll = 0;
-  $('sname').textContent = stage.a.title;
-  // frame strip: run the animation once and photograph the middle of every frame
-  const b = boxes[name], strip = $('strip'), p = new SootPlayer(stage.a), shots = [];
-  strip.textContent = '';
-  const total = Math.ceil(stage.a.frames.reduce((s, f) => s + f.ms, 0) / 16.67);
-  if (stage.a.loop) for (let k = 0; k < total * 2; k++) p.step(); else for (let k = 0; k < 120; k++) p.sim();
-  for (let k = 0; k <= total + 2; k++) { if (!shots[p.i]) shots[p.i] = null; if (p.left < p.frame.ms / 2 + 9 && !shots[p.i]) shots[p.i] = p.pixels(); p.step(); }
-  stage.a.frames.forEach((f, i) => {
-    const btn = document.createElement('button'), c = OffscreenOrCanvas(b.w * 2, b.h * 2), x = c.getContext('2d'); btn.type = 'button';
-    if (shots[i]) { toSprite(shots[i], stage.a.power); stampAt(x, f, stage.a.power, -b.x * 2, -b.y * 2, 2, false); }
-    const lab = document.createElement('b'); lab.textContent = i + 1; btn.append(c, lab); btn.setAttribute('aria-label', `Frame ${i + 1}`);
-    btn.onclick = () => jump(i); strip.append(btn);
+  const a = SOOT[name];
+  Object.assign(stage, { a, name, p: new SootPlayer(a), hold: 0, loops: 0, scroll: 0, acc: 0, run: playing });
+  $('sname').textContent = a.title;
+  fitStage(); strip(); playUI(); drawStage();
+}
+// Frame strip: play the animation and photograph the middle of every frame. Loops are played on,
+// so the ears and scarf in the picture have settled into the movement.
+function strip() {
+  const { a, name } = stage, b = boxes[name], host = $('strip'), p = new SootPlayer(a), shots = [], n = a.frames.length;
+  const ms = (from) => a.frames.slice(from).reduce((t, f) => t + f.ms, 0) / TICK;
+  if (!a.loop) for (let k = 0; k < 120; k++) p.sim();
+  let was = -1, left = 0;
+  for (let k = ms(0) + (a.loop ? ms(a.loopFrom || 0) * 2 : 0); k > -2 && !p.done; k--) {
+    if (p.i !== was || p.left > left) { was = p.i; shots[p.i] = shots[p.i] || null; p.taken = false; }
+    left = p.left;
+    if (!p.taken && p.left < p.frame.ms / 2 + 9) { p.taken = true; shots[p.i] = p.pixels(); }
+    p.step();
+  }
+  const s = Math.max(px(1), Math.min(px(2), Math.floor(px(innerWidth < 700 ? 130 : 190) / b.h)));
+  host.textContent = ''; host.scrollLeft = 0; stage.shown = -1;
+  stage.btns = Array.from({ length: n }, (_, i) => {
+    const btn = document.createElement('button'), c = newPic(), lab = document.createElement('b'); btn.type = 'button'; btn.cv = c;
+    size(c, b.w * s, b.h * s, s);
+    if (shots[i]) { toSprite(shots[i], a.power); stampAt(c.getContext('2d'), a.frames[i], a.power, -b.x, -b.y, false); }
+    lab.textContent = i + 1; btn.append(c.box, lab); btn.setAttribute('aria-label', `Frame ${i + 1}`);
+    btn.onclick = () => jump(i); host.append(btn); return btn;
   });
-  drawStage();
+  stage.btns.forEach((q) => snap(q.cv));
 }
 function jump(i) {
-  const n = stage.a.frames.length; stage.run = false; playUI();
-  stage.p.i = (i + n) % n; stage.p.left = stage.p.frame.ms; stage.p.done = false; stage.hold = 0;
-  for (let k = 0; k < 14; k++) stage.p.sim();
+  const f = stage.a.frames, n = f.length, p = stage.p; stage.run = false; playUI();
+  p.i = (i + n) % n; p.left = p.frame.ms; p.done = false; stage.hold = 0;
+  stage.scroll = f.slice(0, p.i).reduce((t, q) => t + q.ms, 0) * (stage.a.speed || 0) / 1000; // the ground moves with him
+  for (let k = 0; k < 14; k++) p.sim();
   drawStage();
+  const q = stage.btns[p.i], h = $('strip');
+  h.scrollTo({ left: q.offsetLeft - h.offsetLeft - (h.clientWidth - q.offsetWidth) / 2, behavior: playing ? 'smooth' : 'auto' });
+}
+function fitStage() {
+  const b = boxes[stage.name], host = $('stagepair'), full = wide(host);
+  // On a narrow screen a wide move drops to the next size that fits: 4x always does, 6x if it
+  // stays above 5x, otherwise the picture scrolls. The button says the real size.
+  const most = Math.floor(full / b.w), s = stage.zoom > 4 && most < px(5) ? px(stage.zoom) : Math.max(1, Math.min(px(stage.zoom), most));
+  fitPair(host, stage.cv, $('stagehint'), s, b.w, Math.max(Math.ceil(px(200) / s), b.h), stage.flip ? b.x + b.w : -b.x);
+  zoomNames.forEach((q) => { q.textContent = q.v === stage.zoom && s < px(q.v) ? `${(s / dpr()).toFixed(1)}x` : `${q.v}x`; });
+  size(stage.small, wide($('stagesmall')), b.h * px(1), px(1)); snap(stage.small);
 }
 function drawStage() {
-  const { a, p, cv, zoom, flip } = stage, b = boxes[stage.name], f = p.frame, r = dpr(), ground = a.frames.some((q) => q.ground);
+  const { a, p, name, flip, small, scroll } = stage, f = p.frame, half = small.width >> 1, ctx = small.getContext('2d');
   toSprite(p.pixels(), a.power);
-  const css = Math.max(200, Math.min(300, Math.max(...Object.values(boxes).map((q) => Math.min(q.h, 62))) * 4)) * (zoom > 4 ? 1.35 : 1);
-  cv.forEach((c, n) => {
-    fit(c, css);
-    const ctx = c.getContext('2d'), s = Math.round(zoom * r), base = Math.min(c.height - 4 * s, Math.round(Math.max((c.height - b.h * s) / 2 - b.y * s, 0))), s1 = Math.max(1, Math.round(r));
-    backdrop(ctx, 0, c.width, c.height, ground ? base : null, n === 1, s, flip ? -stage.scroll : stage.scroll);
-    const mid = c.width / 2 - 10 * r;
-    stampAt(ctx, f, a.power, Math.round(mid + (flip ? 1 : -1) * (b.x + b.w / 2) * s), base, s, flip);
-    stampAt(ctx, f, a.power, Math.round(c.width - 20 * r), base, s1, flip); // normal size beside it
-  });
-  document.querySelectorAll('#strip button').forEach((q, i) => (i === p.i ? q.setAttribute('aria-current', 'true') : q.removeAttribute('aria-current')));
+  stage.cv.forEach((c, n) => panel(c.getContext('2d'), 0, 0, c.width, c.height, n === 1, name, f, scroll, flip));
+  for (const n of [0, 1]) panel(ctx, n * half, 0, n ? small.width - half : half, small.height, n === 1, name, f, scroll, flip);
+  if (stage.shown !== p.i) { stage.btns[stage.shown]?.removeAttribute('aria-current'); stage.btns[p.i].setAttribute('aria-current', 'true'); stage.shown = p.i; }
 }
+new IntersectionObserver((es) => { stage.seen = es[es.length - 1].isIntersecting; }).observe($('stage'));
 function playUI() { $('play').textContent = stage.run ? 'Pause' : 'Play'; }
+// Short hops glide, long ones are instant.
+function go(el) { el.scrollIntoView({ block: 'start', behavior: playing && Math.abs(el.getBoundingClientRect().top) < innerHeight * 2 ? 'smooth' : 'auto' }); }
+const near = (d) => select(ALL[(ALL.indexOf(stage.name) + d + ALL.length) % ALL.length]);
+$('prevmove').onclick = () => near(-1);
+$('nextmove').onclick = () => near(1);
+$('back').onclick = () => { const c = cards[stage.name]; go(c.el); c.host.focus({ preventScroll: true }); };
 $('play').onclick = () => { stage.run = !stage.run; playUI(); };
 $('prev').onclick = () => jump(stage.p.i - 1);
 $('next').onclick = () => jump(stage.p.i + 1);
-$('flip').onclick = () => { stage.flip = !stage.flip; $('flip').textContent = stage.flip ? 'Face right' : 'Face left'; drawStage(); };
-function choices(host, list, get, set) {
-  list.forEach(([label, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { set(v); mark(); }; b.v = v; host.append(b); });
-  const mark = () => host.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.v === get())); mark(); return mark;
+$('flip').onclick = () => { stage.flip = !stage.flip; $('flip').textContent = stage.flip ? 'Face right' : 'Face left'; fitStage(); drawStage(); };
+function choices(host, list, get, set, before = null) {
+  const btns = list.map(([label, v]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = () => { set(v); mark(); }; b.v = v; host.insertBefore(b, before); return b; });
+  const mark = () => btns.forEach((b) => b.setAttribute('aria-pressed', b.v === get())); mark(); return { mark, btns };
 }
 choices($('speeds'), [['Full speed', 1], ['Half', 0.5], ['Slow', 0.2]], () => stage.rate, (v) => { stage.rate = v; });
-choices($('zooms'), [['4x', 4], ['6x', 6]], () => stage.zoom, (v) => { stage.zoom = v; drawStage(); });
+const zoomNames = choices($('zooms'), [['4x', 4], ['6x', 6]], () => stage.zoom, (v) => { stage.zoom = v; fitStage(); drawStage(); }, $('flip')).btns;
 
 // ---------------------------------------------------------------- faces
 const PAL = PCOL.map((c) => (c ? [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)] : null));
-const pcv = OffscreenOrCanvas(PW, PH), pctx = pcv.getContext('2d'), pdata = pctx.createImageData(PW, PH);
-function toFace(px) { const d = pdata.data; for (let i = 0; i < px.length; i++) { const p = PAL[px[i]], o = i * 4; if (p) { d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255; } else d[o + 3] = 0; } pctx.putImageData(pdata, 0, 0); }
-function paintFace(cv, css, zoom, light) {
-  fit(cv, css);
-  const ctx = cv.getContext('2d'), s = Math.max(1, Math.round(zoom * dpr())); ctx.imageSmoothingEnabled = false;
-  ctx.fillStyle = light ? LIGHT : DARK; ctx.fillRect(0, 0, cv.width, cv.height);
-  // keep the face in view when zoomed past the panel: the eyes stay in the middle
-  const x = Math.round(cv.width / 2 - 114 * s), y = PH * s <= cv.height ? cv.height - PH * s : Math.round(Math.min(0, Math.max(cv.height - PH * s, cv.height / 2 - 112 * s)));
-  ctx.drawImage(pcv, x, y, PW * s, PH * s);
+const pcv = newCanvas(PW, PH), pctx = pcv.getContext('2d'), pdata = pctx.createImageData(PW, PH);
+function toFace(pix) { const d = pdata.data; for (let i = 0; i < pix.length; i++) { const p = PAL[pix[i]], o = i * 4; if (p) { d[o] = p[0]; d[o + 1] = p[1]; d[o + 2] = p[2]; d[o + 3] = 255; } else d[o + 3] = 0; } pctx.putImageData(pdata, 0, 0); }
+// The part of the picture he uses, and where the middle of his face is.
+const FACE = { x: 20, right: 212, swing: 217, wide: 195, mid: 114, chin: 156 }, ROOMY = ['sad', 'crying', 'tired', 'relieved', 'asleep']; // drooping ears reach further right; swing: a little more while they fall; wide: least width shown
+function paintFace(ctx, x, y, w, light, right = FACE.right) {
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, PH); ctx.clip();
+  ctx.fillStyle = light ? LIGHT : DARK; ctx.fillRect(x, y, w, PH);
+  ctx.drawImage(pcv, x + Math.max(-FACE.x, Math.min(w - right, (w >> 1) - FACE.mid)), y);
+  ctx.restore();
 }
-const live = { face: new Face('neutral'), name: 'neutral', zoom: 2, tour: false, k: 0, seen: false, px: null };
-live.cv = [0, 1].map(() => { const c = document.createElement('canvas'); $('facepair').append(c); return c; });
+const live = { face: new Face('neutral'), name: 'neutral', zoom: innerHeight < 500 ? 1 : 2, tour: false, k: 0, wake: 0, seen: false, pix: null, cv: views($('facepair')) };
+together(live.cv);
 const title = (n) => n[0].toUpperCase() + n.slice(1);
-const markEmo = choices($('emos'), ['neutral', ...EMOTION_NAMES, 'asleep'].map((n) => [title(n), n]), () => live.name, (n) => { live.name = n; live.face.set(n); live.tour = false; tourUI(); });
+function feel(n) { live.name = n; live.face.set(n); live.wake = 36; } // wake: a paused face still plays the change, then rests
+const moods = choices($('emos'), MOODS.map((n) => [title(n), n]), () => live.name, (n) => { feel(n); live.tour = false; tourUI(); showFace(); requestAnimationFrame(moodInView); }, $('tour'));
+// In the one-row list, keep the chosen emotion in the middle.
+function moodInView() { const h = $('emos'), b = h.querySelector('[aria-pressed=true]:not(#tour)'); if (b && h.scrollWidth > h.clientWidth) h.scrollTo({ left: h.scrollLeft + b.getBoundingClientRect().left - h.getBoundingClientRect().left - (h.clientWidth - b.offsetWidth) / 2, behavior: playing ? 'smooth' : 'auto' }); }
 const tourUI = () => $('tour').setAttribute('aria-pressed', live.tour);
-$('tour').onclick = () => { live.tour = !live.tour; live.k = 0; tourUI(); };
-choices($('fzooms'), [['Normal size', 1], ['2x', 2], ['4x', 4]], () => live.zoom, (v) => { live.zoom = v; drawLive(); });
-function drawLive() { if (!live.px) live.px = draw(live.face.step()); toFace(live.px); const css = live.zoom === 1 ? 210 : 400; live.cv.forEach((c, i) => paintFace(c, css, live.zoom, i === 1)); }
-new IntersectionObserver((es) => { live.seen = es[0].isIntersecting; }).observe($('facepair'));
-function stepLive() {
-  if (live.tour && ++live.k % 32 === 0) { const all = [...EMOTION_NAMES]; live.name = all[(all.indexOf(live.name) + 1) % all.length]; live.face.set(live.name); markEmo(); }
-  live.px = draw(live.face.step());
+function showFace() { // on a small screen, bring the big face into view, down to the chin
+  const q = live.cv[0].view.getBoundingClientRect(), chin = q.height * FACE.chin / PH, over = q.top + chin - innerHeight, bar = $('facestage').classList.contains('tall') ? 120 : 60;
+  if (over <= 0 && q.top >= bar) return;
+  const start = $('facestage').getBoundingClientRect().top - 60; // buttons right under the title bar
+  scrollBy({ top: Math.max(start, over), behavior: playing ? 'smooth' : 'auto' });
 }
-class FaceCard { // each expression loops exactly, so its frames are drawn once and kept
-  constructor(name) {
-    this.name = name; this.n = EMOTIONS[name].loop; this.f = 0; this.shots = []; this.face = new Face(name);
-    const el = shell($('faces'), `face-${name}`, title(name), '', `${title(name)} close-up`), d = document.createElement('div'); d.className = 'panels';
-    this.cv = [0, 1].map(() => { const c = document.createElement('canvas'); d.append(c); return c; });
-    el.append(d); el.card = this; seeCards.observe(el);
+function nextMood() { feel(MOODS[(MOODS.indexOf(live.name) + 1) % MOODS.length]); moods.mark(); moodInView(); live.k = 0; }
+$('tour').onclick = () => { live.tour = !live.tour; if (live.tour) { nextMood(); showFace(); } tourUI(); };
+const faceZooms = choices($('fzooms'), [['Normal size', 1], ['2x', 2], ['4x', 4]], () => live.zoom, (v) => { live.zoom = v; fitLive(); drawLive(); showFace(); }).btns;
+function fitLive() {
+  const span = FACE.wide, full = wide($('facepair')), most = Math.floor(full / span);
+  const s = live.zoom > 2 ? px(live.zoom) : Math.max(1, Math.min(px(live.zoom), most));
+  fitPair($('facepair'), live.cv, $('facehint'), s, span, PH, FACE.mid - FACE.x);
+  const st = $('facestage'); st.classList.remove('tall');
+  st.classList.toggle('tall', 60 + $('facepair').offsetTop - st.offsetTop + (FACE.chin * s) / dpr() > innerHeight);
+  moodInView();
+  faceZooms[1].textContent = Math.min(px(2), most) < px(2) ? `${(most / dpr()).toFixed(1)}x` : '2x';
+}
+function drawLive() { if (!live.pix) live.pix = draw(live.face.step()); toFace(live.pix); live.cv.forEach((c, i) => paintFace(c.getContext('2d'), 0, 0, c.width, i === 1, FACE.swing)); }
+new IntersectionObserver((es) => { live.seen = es[es.length - 1].isIntersecting; }).observe($('facestage'));
+function stepLive() {
+  if (live.wake > 0) live.wake--;
+  if (live.tour && ++live.k >= 32) nextMood();
+  live.pix = draw(live.face.step()); live.dirty = true;
+}
+class FaceCard { // each expression loops exactly, so its frames are drawn once, in order, and kept
+  constructor(name, i) {
+    this.name = name; this.n = EMOTIONS[name].loop; this.f = 0; this.shots = []; this.face = new Face(name); this.beat = 1 + (i % 4); this.right = ROOMY.includes(name) ? FACE.right : 186;
+    const el = shell($('facecards'), `face-${name}`, title(name), '', `${title(name)} close-up`), d = document.createElement('div'); d.className = 'panels';
+    this.cv = [newPic()]; d.append(this.cv[0].box); el.append(d); el.card = this; this.el = el; this.host = d; cards[`face-${name}`] = this;
   }
-  tick() { this.f = (this.f + 1) % this.n; }
+  fit(w) { const s = px(1); [this.half, this.rows] = twoUp(w, this.right - FACE.x, s); size(this.cv[0], w, (PH * this.rows + 4 * (this.rows - 1)) * s, s); }
+  step(tick) { if (tick % 5 === this.beat && !this.dirty) { this.f = (this.f + 1) % this.n; this.dirty = true; } }
   draw() {
     if (!this.shots[this.f]) { if (!this.ready) { this.face.settle(this.n * 2); this.ready = true; this.f = 0; } this.shots[this.f] = draw(this.face.step()); }
-    toFace(this.shots[this.f]); this.cv.forEach((c, i) => paintFace(c, 200, 1, i === 1));
+    const { half, rows, right } = this, c = this.cv[0], ctx = c.getContext('2d'); this.dirty = false;
+    toFace(this.shots[this.f]); paintFace(ctx, 0, 0, half, false, right);
+    if (rows > 1) paintFace(ctx, 0, PH + 4, half, true, right); else paintFace(ctx, half, 0, c.width - half, true, right);
   }
 }
 
@@ -224,29 +326,56 @@ sw('Fur and rim light', col('KDMR')); sw('Inner ear', col('Pp')); sw('Eyes', col
 for (const n in POWERS) if (n !== 'none') sw(SOOT[n] ? SOOT[n].title : title(n), [...POWERS[n].scarf, POWERS[n].glow]);
 
 // ---------------------------------------------------------------- go
-MOVES.forEach((n) => new AnimCard(n, $('moves')));
-POWER_ORDER.forEach((n) => new AnimCard(n, $('powers')));
-EMOTION_NAMES.forEach((n) => new FaceCard(n));
-flagUI(); select('idle'); playUI(); drawLive();
+MOVES.forEach((n) => new AnimCard(n, $('movecards')));
+POWER_ORDER.forEach((n) => new AnimCard(n, $('powercards')));
+MOODS.forEach((n, i) => new FaceCard(n, i));
+// Every picture gets its size up front, so the page never jumps and the links land where they should.
+let laid = '';
+const columns = (host) => getComputedStyle(host).gridTemplateColumns.split(' ').length;
+function layout() {
+  const key = `${document.documentElement.clientWidth} ${dpr()}`;
+  if (key === laid) return;
+  laid = key;
+  const list = Object.values(cards), w = list.map((c) => { c.el.style.gridColumn = ''; return c; }).map((c) => wide(c.host));
+  // With several cards in a row, every move is shown at the same size, one at which dark and light fit side by side.
+  const inRow = MOVES.map((n) => cards[n]), widest = Math.max(...MOVES.map((n) => boxes[n].w));
+  const same = columns($('movecards')) > 1 ? Math.min(px(4), Math.floor(wide(inRow[0].host) / (2 * widest))) : px(4);
+  list.forEach((c, i) => c.fit(w[i], inRow.includes(c) ? same : undefined));
+  // a power too wide for two pictures side by side gets the whole row
+  const tall = list.filter((c) => c.rows > 1 && c.el.parentNode === $('powercards'));
+  tall.forEach((c) => { c.el.style.gridColumn = '1 / -1'; });
+  tall.forEach((c) => c.fit(wide(c.host)));
+  // pictures next to each other get the same height
+  const rows = new Map();
+  for (const c of list) if (c.a && c.rows < 2) { const k = `${c.a.power === 'none'} ${c.el.offsetTop}`; rows.set(k, [...(rows.get(k) || []), c]); }
+  for (const r of rows.values()) { const h = Math.max(...r.map((c) => c.h)); for (const c of r) if (c.h < h) c.fit(wide(c.host), r[0].a.power === 'none' ? same : undefined, h); }
+  fitStage(); strip(); drawStage(); fitLive(); drawLive();
+  for (const c of visible) { c.cv.forEach(snap); c.draw(); }
+}
+flagUI(); select('idle'); layout();
+Object.values(cards).forEach((c) => seeCards.observe(c.el));
+const relay = () => requestAnimationFrame(layout);
+addEventListener('resize', relay); new ResizeObserver(relay).observe(document.querySelector('main'));
+// Light up the link of the section on screen.
+const seeParts = new IntersectionObserver((es) => es.forEach((e) => { const l = e.target.link; if (e.isIntersecting) l.setAttribute('aria-current', 'true'); else l.removeAttribute('aria-current'); }), { rootMargin: '-40% 0px -59% 0px' });
+$('nav').querySelectorAll('a').forEach((l) => { const part = document.querySelector(l.hash); part.link = l; seeParts.observe(part); });
+const allUI = () => { $('all').textContent = playing ? 'Pause all' : 'Play all'; $('all').classList.toggle('paused', !playing); };
 $('all').onclick = () => { playing = !playing; stage.run = playing; allUI(); playUI(); };
-const allUI = () => { $('all').textContent = playing ? 'Pause everything' : 'Play everything'; $('all').setAttribute('aria-pressed', !playing); };
 allUI();
-let last = performance.now(), acc = 0, tick = 0, drawn = new Set();
+let last = performance.now(), acc = 0, tick = 0;
 function loop(now) {
   acc += Math.min(100, now - last); last = now;
-  let steps = 0;
-  while (acc >= 1000 / 60) {
-    acc -= 1000 / 60; steps++; tick++;
-    if (stage.run) { stage.acc += stage.rate; while (stage.acc >= 1) { stage.acc -= 1; advance(stage); } }
-    if (playing) for (const c of visible) { if (c.step) c.step(); else if (tick % 5 === 0) c.tick(); }
-    if (tick % 5 === 0 && live.seen && playing) { stepLive(); live.dirty = true; }
+  let moved = false;
+  while (acc >= TICK) {
+    acc -= TICK; tick++;
+    if (stage.run && stage.seen) { stage.acc += stage.rate; while (stage.acc >= 1) { stage.acc -= 1; advance(stage); moved = true; } }
+    if (playing) for (const c of visible) c.step(tick);
+    if (tick % 5 === 0 && live.seen && (playing || live.tour || live.wake > 0)) stepLive();
   }
-  if (steps) {
-    if (stage.run) drawStage();
-    if (live.dirty) { drawLive(); live.dirty = false; }
-    for (const c of visible) if (!drawn.has(c) || (playing && (c.step ? tick & 1 || steps > 1 : tick % 5 < steps))) { c.draw(); drawn.add(c); }
-  }
+  if (moved) drawStage();
+  if (live.dirty) { drawLive(); live.dirty = false; }
+  let made = 0; // drawing a new face frame is slow, so at most one is made each time round
+  for (const c of visible) if (c.dirty && !(c.shots && !c.shots[c.f] && made++)) c.draw();
   requestAnimationFrame(loop);
 }
 requestAnimationFrame(loop);
-addEventListener('resize', () => { drawn.clear(); drawStage(); drawLive(); });

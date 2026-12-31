@@ -54,11 +54,11 @@ function drillCore(pose, row, withEars, next) {
 // scarf ring is painted out so its glow cannot leak, and the scarf tail is left out.
 const stub = (pose, row) => {
   const c = drillCore(pose, row, false, [-0.85, -0.35, -0.4, -0.3]);
-  return { ...c, rows: c.rows.map((r) => r.replace(/[SsLo]/g, 'K')), knot: [-4, -3], noscarf: 1 };
+  return { ...c, rows: c.rows.map((r) => r.replace(/[SsLo]/g, 'K')), knot: [-16, -10], noscarf: 1 };
 };
 
 // Helical bands wrapped round a cone that points down from (cx, y0). Turns as `phase` runs 0 to 1.
-// Ears and paws show in the grooves between the bands.
+// The grooves are plain dark all the way across, so no specks of ear show through.
 function helix(front, cx, y0, len, r0, phase, yMax = 99) {
   const pitch = 5, slope = 0.3, band = 3.6;
   for (let dy = 0; dy < len; dy++) {
@@ -68,11 +68,14 @@ function helix(front, cx, y0, len, r0, phase, yMax = 99) {
       const u = (x - cx) / hw, v = dy + slope * (x - cx) - Math.sqrt(Math.max(0, 1 - u * u)) * 1.2 + 1.2 - phase * pitch;
       const q = v - Math.floor(v / pitch) * pitch;
       if (dy < 2 && q >= band - 1) continue; // clean start under his crown
-      if (q >= band && dy < len - 6) { if ((Math.abs(u) > 0.72 && dy > 1) || dy > len - 10) front.px(x, y, '5'); continue; }
+      if (q >= band && dy < len - 6) { if (dy > 1) front.px(x, y, '5'); continue; }
       front.px(x, y, q >= band - 1 && dy < len - 2 ? (u < -0.2 ? '4' : '5') : u < -0.6 ? '2' : u < 0 ? '1' : u < 0.45 ? '2' : u < 0.8 ? '3' : '4');
     }
   }
 }
+// Thin pale marks of spin either side of the bit, closing in toward its point.
+const WHIRL = ['..4', '.23', '.2.', '11.', '1..', '11.', '.2.', '.23', '..4'], WHIRL_S = ['.3', '12', '1.', '12', '.3'];
+const whirl = (fx) => { fx.stamp(WHIRL, -14, -21); fx.stamp(WHIRL, 10, -19, true); fx.stamp(WHIRL_S, -9, -10); fx.stamp(WHIRL_S, 6, -9, true); };
 // His two paws, pressed together round the top of the drill.
 const paws = (front, y) => { front.stamp(['.KKK.', 'KRMMK', 'KMMMK', '.KKK.'], -9, y); front.stamp(['.KKK.', 'KRMMK', 'KMMDK', '.KKK.'], 4, y); };
 const HOLE = Array(6).fill('555555555555555555'); // dark soil behind the turning drill
@@ -104,32 +107,31 @@ const drill = {
     { ms: 60, vel: [1, -4], pose: { spread: 0.6, hip: [0, -14], chest: [1.2, -18.2], head: [2, -9], nfoot: [-4.4, -8, 2], ffoot: [0.6, -7, 2], narm: [-7.4, -22.6], farm: [10.4, -21], nelb: 0.8, felb: -0.8, tail: [-5.6, -14.6], eye: 'mad', mouth: 'open', ears: [1.4, 0.2, 1.4, 0.2] },
       fx: layers((back) => { back.stamp(TUFT_L, -14, -3); back.stamp(TUFT_R, 4, -3); clods(back, [[-21, -8, 0], [11, -10, 0]]); }) },
     { ms: 60, vel: [1, 0], pose: spin({ ...DIVER, spread: 0.7, narm: [-6.6, -18.2], farm: [7, -18], nelb: 1, felb: -1, order: { narm: 30 }, nfoot: [-1.8, 0.4, 2], ffoot: [4.4, -4.4, 1], fknee: 2, eye: 'open', ears: [1.75, 0, 1.45, 0] }, 2, 1, -23),
-      fx: layers((back, front) => { blade(back, [-19, -17], [-20, -5], [-5, -1], 2, 0.3, ['2', '3', '4']); clods(back, [[-24, -11, 0], [-9, -9, 1], [0, -5, 0]]); }) },
-    { ms: 90, vel: [-2, 5], core: drillCore(dive({}, 0, -26), 30, true, [-1.2, -0.4, -0.8, -0.4]),
+      fx: layers((back, front) => { blade(back, [-21, -12], [-19, -3], [-6, -1.5], 0.5, 0.3, ['2', '3', '4'], 1.6); clods(back, [[-27, -8, 0], [-9, -9, 1], [0, -5, 0]]); }) },
+    // legs kick like a swimmer's, so his feet show and nobody takes them for ears
+    { ms: 90, vel: [-4, 4], core: drillCore(dive({ nfoot: [-4, 1.4, 0], ffoot: [5.6, -1.4, 0], nknee: 0, fknee: 2 }, 0, -26), 30, true, [-1.2, -0.4, -0.8, -0.4]),
       fx: layers((back, front) => {
         helix(front, -0.5, -22, 19, 7.5, 0);
-        // soil peels off the bands on both sides: a spiral opening upward from the tip
-        blade(back, [4, -14], [14, -13], [17, -21], 1.9, 0.4, ['2', '3', '4']);
-        blade(back, [-3, -9], [-15, -6], [-18, -16], 1.9, 0.4, ['2', '3', '4']);
+        whirl(back);
         paws(front, -22);
-        clods(front, [[17, -26, 1], [-20, -21, 0], [15, -13, 0]]);
       }) },
-    { ms: 90, vel: [-2, 5], ground: true, core: drillCore(dive({ nfoot: [1.8, 0.4, 2], ffoot: [-1.8, 1, 2] }, 0, -14), -1, true, [-1.2, -0.4, -0.8, -0.4]),
+    { ms: 90, vel: [-5, 3], ground: true, core: drillCore(dive({ nfoot: [-3.4, 1, 1], ffoot: [5.4, -2.2, 0], nknee: 0, fknee: 2.4 }, 0, -14), -1, true, [-1.2, -0.4, -0.8, -0.4]),
       fx: layers((back, front) => {
         back.stamp(HOLE, -9, -5);
         helix(front, -0.5, -10, 20, 7.5, 0.2, 0);
         paws(front, -10);
-        blade(back, [-8, -3], [-10, -10], [-18, -13], 2, 0.6, SOIL); blade(back, [7, -3], [10, -11], [18, -12], 2, 0.6, SOIL);
+        blade(back, [-9, -4], [-13, -7], [-16, -13], 2.4, 0.4, SOIL); blade(back, [8, -4], [13, -7], [16, -14], 2.4, 0.4, SOIL);
         front.stamp(RIDGE_L, -15, -5); front.stamp(RIDGE_R, 5, -5);
-        clods(front, [[-21, -16, 1], [-14, -19, 0], [12, -20, 1], [21, -13, 0]]);
+        clods(front, [[-21, -20, 1], [-25, -11, 0], [17, -22, 0], [22, -14, 1]]);
       }) },
-    { ms: 150, ground: true, core: stub(dive({ nfoot: [-3, 1.6, 0], ffoot: [5.4, 0, 1], nknee: 1, fknee: 2, tail: [-6.4, -6], order: { tail: 9 }, belly: 0 }, 0, 3), -1),
+    // (the hidden scarf already streams out behind him, ready for the leap)
+    { ms: 150, ground: true, vel: [6, 2], core: stub(dive({ nfoot: [-3, 1.6, 0], ffoot: [5.4, 0, 1], nknee: 1, fknee: 2, tail: [-6.4, -6], order: { tail: 9 }, belly: 0 }, 0, 3), -1),
       fx: layers((back, front) => {
         blade(back, [-9, -3], [-13, -14], [-21, -17], 2.4, 0.6, SOIL); blade(back, [8, -3], [12, -16], [20, -20], 2.4, 0.6, SOIL);
         front.stamp(MOUND, -14, -8);
-        clods(front, [[-24, -21, 1], [-17, -24, 0], [6, -29, 2], [22, -25, 1], [-22, -10, 0]]);
+        clods(front, [[-27, -24, 1], [-17, -26, 0], [6, -29, 2], [25, -27, 1], [-23, -10, 0]]);
       }) },
-    { ms: 120, vel: [1, -4], pose: { spread: 0.7, hip: [0, -17], chest: [0.4, -21.4], head: [0, -12], nfoot: [8, -15.4, 7], ffoot: [-2.6, -9.6, 2], narm: [-8.6, -20.6], farm: [10, -25], felb: 1, tail: [-5.4, -14.4], eye: 'mad', mouth: 'open', ears: [-0.85, -0.35, -0.4, -0.3] },
+    { ms: 120, vel: [3, -3], pose: { spread: 0.7, hip: [0, -17], chest: [0.4, -21.4], head: [0, -12], nfoot: [8, -15.4, 7], ffoot: [-2.6, -9.6, 2], narm: [-8.6, -20.6], farm: [10, -25], felb: 1, tail: [-5.4, -14.4], eye: 'mad', mouth: 'open', ears: [-0.85, -0.35, -0.4, -0.3] },
       fx: layers((back, front) => {
         blade(back, [-9, -4], [-11, -14], [-19, -22], 3, 0.6, SOIL); blade(back, [8, -4], [12, -12], [20, -18], 3, 0.6, SOIL);
         front.stamp(['444444444', '555555555', '.5555555.'], -5, -2);
@@ -139,7 +141,7 @@ const drill = {
     { ms: 220, ground: true, vel: [1.6, 1], pose: { spread: 0.9, hip: [-0.4, -5.4], chest: [0.4, -8.2], head: [0, 2], nfoot: [-4.8, -4, 0], ffoot: [4.4, -4, 0], narm: [-4.4, -5.4], nelb: -2.2, farm: [9.4, -12.4], felb: 1.4, tail: [-7.6, -4.6], eye: 'happy', mouth: 'smile', ears: [-0.35, -0.2, 0.3, 0.2] },
       fx: layers((back, front) => {
         front.stamp(TUFT_L, -24, -3); front.stamp(TUFT_R, 10, -3);
-        clods(front, [[15, -9, 1], [21, -5, 0], [-27, -2, 0]]);
+        clods(front, [[17, -13, 1], [23, -7, 0], [-27, -2, 0]]);
       }) },
   ],
 };
@@ -173,8 +175,8 @@ function streak(fx, x, y, len) {
 }
 // Fist first, body flat, both legs trailing, low over the ground.
 const DASH = {
-  spread: 0.3, hip: [1.2, -8.7], chest: [5.7, -7.9], head: [3, 2], nfoot: [-7.6, -8.8, 4], ffoot: [-6.2, -4.8, 3], nknee: 0, fknee: 0,
-  narm: [13.1, -8.2], farm: [-1.6, -5], nelb: 0, felb: 0, tail: [-1.6, -12.4], eye: 'mad', mouth: 'grit', ears: [-1.35, -0.2, -0.95, -0.55],
+  spread: 0.3, hip: [0.1, -8.7], chest: [4.6, -7.9], head: [4, 2], nfoot: [-8.4, -8.8, 4], ffoot: [-6.2, -4.8, 3], nknee: 0, fknee: 0,
+  narm: [12.1, -8.2], farm: [-1.6, -5], nelb: 0, felb: 0, tail: [-5.6, -12.4], order: { tail: 21 }, eye: 'mad', mouth: 'grit', ears: [-1.4, -0.1, -0.7, -0.6],
 };
 const BOW = ['.3...', '.434.', '..314', '...13', '...13', '...13', '..314', '.434.', '.3...']; // air pushed ahead of the fist
 const volt = {
@@ -190,24 +192,24 @@ const volt = {
         bolt(back, -18, -15, mirrorX(RISE_BIG)); bolt(back, 11, -9, RISE_BIG);
         front.stamp(CHARGE, -16, -17); front.stamp(STAR, 9, -5); front.stamp(STAR, 14, -9);
       }) },
-    { ms: 50, vel: [4, 0], ground: true, pose: { spread: 0.4, hip: [-1.8, -7.6], chest: [2.2, -9.2], head: [2, 1], nfoot: [-9, -5, 1], ffoot: [5, -6.4, 0], fknee: 2, narm: [8.6, -9], farm: [-1.4, -6], nelb: 0, tail: [-6.4, -9.4], eye: 'mad', mouth: 'grit', ears: [-1.2, -0.2, -0.85, -0.4] },
+    { ms: 50, vel: [4, 2.6], ground: true, pose: { spread: 0.4, hip: [-1.8, -7.6], chest: [2.2, -9.2], head: [2, 1], nfoot: [-9, -5, 1], ffoot: [5, -6.4, 0], fknee: 2, narm: [8.6, -9], farm: [-1.4, -6], nelb: 0, tail: [-6.4, -9.4], eye: 'mad', mouth: 'grit', ears: [-1.2, -0.2, -0.85, -0.4] },
       fx: layers((back, front) => {
         bolt(back, -13, -20, TRAIL.slice(0, 4)); streak(back, -9, -15, 18); streak(back, -14, -2, 16);
         front.stamp(STAR, -13, -5);
       }) },
-    { ms: 60, vel: [6, 0], pose: DASH, fx: layers((back, front) => {
-        bolt(back, -14, -19, TRAIL); streak(back, -7, -15, 29); streak(back, -10, -2, 25); front.stamp(BOW, 12, -13);
+    { ms: 60, vel: [5, 4.5], pose: DASH, fx: layers((back, front) => {
+        bolt(back, -17, -20, TRAIL); streak(back, -22, -11, 20); streak(back, -10, -2, 25); front.stamp(BOW, 12, -13);
       }) },
-    { ms: 60, vel: [6, 0], pose: { ...DASH, nfoot: [-7.6, -8.6, 4], ffoot: [-6.8, -4.6, 4], ears: [-1.4, -0.1, -1.05, -0.45] }, fx: layers((back, front) => {
-        bolt(back, -17, -20, TRAIL_B); streak(back, -4, -25, 22); streak(back, -24, -10, 18); streak(back, -11, -2, 27); front.stamp(BOW, 13, -13);
+    { ms: 60, vel: [5, 2.6], pose: { ...DASH, nfoot: [-7.6, -8.6, 4], ffoot: [-6.8, -4.6, 4], ears: [-1.45, 0, -0.75, -0.6] }, fx: layers((back, front) => {
+        bolt(back, -21, -21, TRAIL_B); streak(back, -13, -28, 20); streak(back, -24, -10, 18); streak(back, -11, -2, 27); front.stamp(BOW, 13, -13);
       }) },
     // sliding stop: weight thrown back on a braced leg, sparks under the sole
-    { ms: 80, vel: [3, 0], ground: true, pose: { spread: 0.5, hip: [1.2, -5.2], chest: [-1.6, -8], head: [-1, 3], nfoot: [-1.6, -4, 0], ffoot: [9.2, -4, 0], fknee: 0, narm: [-8.6, -10.4], farm: [6.6, -10.4], tail: [-5.6, -4.6], eye: 'mad', mouth: 'grit', ears: [-0.2, 0.5, 0.2, 0.5] },
+    { ms: 80, vel: [3, 0], ground: true, pose: { spread: 0.5, hip: [1.6, -5.2], chest: [-1, -8], head: [0, 3], nfoot: [-1.6, -4, 0], ffoot: [9.2, -4, 0], fknee: 0, narm: [-8.6, -10.4], farm: [6.6, -10.4], tail: [-5.6, -4.6], eye: 'mad', mouth: 'grit', ears: [-0.2, 0.5, 0.2, 0.5] },
       fx: layers((back, front) => {
-        streak(back, -16, -18, 16); streak(back, -13, -2, 20);
+        streak(back, -17, -9, 17); streak(back, -13, -2, 20);
         front.stamp(CHARGE, 13, -9); front.stamp(STAR, 22, -13);
       }) },
-    { ms: 130, vel: [1, 0], ground: true, pose: { spread: 0.6, hip: [-1.6, -5.8], chest: [0.8, -8.4], head: [1, 3], nfoot: [-9, -5, 1], ffoot: [5.6, -4, 0], narm: [-8, -12.4], farm: [9.6, -9.8], tail: [-6.6, -6.4], eye: 'mad', mouth: 'smile', ears: [0.1, 0.3, 0.5, 0.3] },
+    { ms: 130, vel: [1, 0], ground: true, pose: { spread: 0.6, hip: [-1.6, -5.8], chest: [0.8, -8.4], head: [1, 3], nfoot: [-9, -5, 1], ffoot: [5.6, -4, 0], narm: [-8, -12.4], farm: [9.6, -9.8], tail: [-6.6, -6.4], eye: 'mad', mouth: 'smile', ears: [0.1, 0.3, 0.36, 0.25] },
       fx: layers((back, front) => { front.stamp(STAR, 13, -5); front.stamp(STAR, -17, -19); bolt(back, 13, -11, [[0, 0], [3, -5], [0, -5], [3, -10]]); }) },
     { ms: 260, ground: true, pose: { spread: 0.95, hip: [0, -5.8], chest: [0.2, -8.8], head: [0, 0], nfoot: [-5, -4, 0], ffoot: [4.8, -4, 0], narm: [-8, -5.4], farm: [10, -13.8], felb: 1, tail: [-7.4, -4.6], eye: 'mad', mouth: 'smile', ears: [-0.3, -0.1, 0.2, 0.1] },
       fx: layers((back, front) => { bolt(back, 12, -17, RISE); }) },

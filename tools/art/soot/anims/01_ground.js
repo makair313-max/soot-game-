@@ -2,21 +2,26 @@
 import { bob } from '../lib.js';
 
 // ---------------------------------------------------------------- idle (10)
-const S = {}; // standing
-const up = bob({}, 0, -1);
+const S = { tail: [-7.5, -4.5], order: { tail: 13 } }; // standing, with the tail whole and round
+const up = bob(S, 0, -1), down = bob(S, 0, 1);
+// Washing his face: the near arm comes up in front of the scarf and the paw wipes his cheek, with a
+// dark edge all round, or it would melt into the face.
+const dab = (x, y, ...rows) => rows.flatMap((r, j) => [...r].flatMap((ch, i) => (ch === '.' ? [] : [[x + i, y + j, ch]])));
+const raise = dab(-10, -13, 'KRRK', 'RRMMK', 'RMMMK', '.MMMK');
+const wipe = dab(-9, -16, '..KKK', '.KRRRK', 'KRRRMMK', 'RRMMMK', 'RMMKK', 'RMMK', 'MMMK', '.K', '.K');
 const idle = {
-  name: 'idle', title: 'Idle', loop: true, ground: true,
+  name: 'idle', title: 'Idle', loop: true, ground: true, scarfover: 1,
   frames: [
     { ms: 620, pose: S },
     { ms: 460, pose: { ...up, ears: [-0.2, -0.05, 0.2, 0.08] } },
     { ms: 420, pose: S },
-    { ms: 90, pose: { eye: 'low', mouth: 'twitch' } },
-    { ms: 110, pose: { eye: 'closed', mouth: 'calm' } },
-    { ms: 240, pose: { mouth: 'twitch', ears: [-0.18, -0.05, 0.62, 0.5] } },
-    { ms: 180, pose: { mouth: 'calm', ears: [-0.18, -0.05, 0.1, -0.2] } },
-    { ms: 150, pose: { ...bob({}, 0, 1), head: [-1, 1], eye: 'half', narm: [-7, -13], nelb: -1.8, order: { narm: 30 }, ears: [-0.6, -0.3, 0.1, 0.05] } },
-    { ms: 150, pose: { ...bob({}, 0, 1), head: [-1, 1], eye: 'happy', narm: [-6.4, -15], nelb: -1.8, order: { narm: 30 }, ears: [-0.85, -0.4, 0.05, 0.05] } },
-    { ms: 260, pose: { ...bob({}, 0, 1), eye: 'happy', mouth: 'smile', narm: [-6.4, -7.6], nelb: -0.8, ears: [-0.3, -0.1, 0.14, 0.08] } },
+    { ms: 90, pose: { ...S, eye: 'low', mouth: 'twitch' } },
+    { ms: 110, pose: { ...S, eye: 'closed', mouth: 'calm' } },
+    { ms: 240, pose: { ...S, mouth: 'twitch', ears: [-0.18, -0.05, 0.62, 0.5] } },
+    { ms: 180, pose: { ...S, mouth: 'calm', ears: [-0.18, -0.05, 0.1, -0.2] } },
+    { ms: 150, pose: { ...down, head: [-1, 1], eye: 'half', narm: [-9.4, -11.4], nelb: 0.6, order: { narm: 30, tail: 13 }, ears: [-0.6, -0.3, 0.1, 0.05] }, touch: raise },
+    { ms: 150, pose: { ...down, head: [-1, 1], eye: 'happy', narm: [-9, -13.4], nelb: 1, order: { narm: 30, tail: 13 }, ears: [-0.85, -0.4, 0.05, 0.05] }, touch: wipe },
+    { ms: 260, pose: { ...down, eye: 'happy', mouth: 'smile', narm: [-6.4, -7.6], nelb: -0.8, ears: [-0.3, -0.1, 0.14, 0.08] } },
   ],
 };
 
@@ -35,14 +40,16 @@ const runFrames = [];
 for (let half = 0; half < 2; half++) phase.forEach((q, i) => {
   const near = half ? q.swing : q.plant, far = half ? q.plant : q.swing;
   const arms = half ? [q.b, q.a] : [q.a, q.b], y = q.y, lift = (v) => [v[0], v[1] + y];
+  const rump = -7.5 + Math.max(y, -1);
   runFrames.push({
     pose: {
       spread: 0.3, hip: [0, -7.6 + y], chest: [1.8, -9.8 + y], head: [3, y],
       nfoot: near, ffoot: far, nknee: null, fknee: null,
       narm: lift(arms[0]), farm: lift([arms[1][0] + 1, arms[1][1]]), nelb: -1.2, felb: -1.2,
-      tail: [-5.6, -9.4 + y - (i === 1 ? 0.6 : i === 3 ? -0.6 : 0)],
-      ears: [-1.02 - (i === 1 ? 0.12 : 0), -0.3, -0.8 - (i === 1 ? 0.12 : 0), -0.3],
+      tail: [-6.5, rump], order: { tail: 13 }, // whole and round on his rump, over arm and thigh
+      ears: [-1.2 - (i === 1 ? 0.12 : 0), -0.1, -0.5 - (i === 1 ? 0.12 : 0), -0.25], // well apart, so both show in the silhouette
     },
+    touch: [[-5, Math.floor(rump) - 2, 'K']], // closes the gap between tail and back
     ground: i < 3,
   });
 });

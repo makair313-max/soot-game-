@@ -38,7 +38,11 @@ function addGlow(out, clock) {
   for (let i = W; i < out.length; i++) if (out[i] === C.o && (!out[i - 1] || !out[i - W])) edge.push(i);
   for (const i of edge) out[i] = Math.sin((i % W) * 0.42 - ((i / W) | 0) * 0.3 + clock * 0.4) > -0.25 ? C.g : C.h;
   const lit = (v) => v === C.g || v === C.h, cloth = (v) => v === C.S || v === C.L || v === C.s;
-  for (let i = W; i < out.length - W; i++) if (out[i] === C.o && lit(out[i - 1]) && lit(out[i - W]) && (cloth(out[i + 1]) || cloth(out[i + W]))) out[i] = C.h; // no dark hole in an inner corner
+  // no dark hole in an inner corner or a tight fold
+  for (let i = W; i < out.length - W; i++) if (out[i] === C.o || out[i] === C.K) {
+    const near = [out[i - 1], out[i - W], out[i + 1], out[i + W]];
+    if (near.every((v) => lit(v) || cloth(v)) || (out[i] === C.o && lit(near[0]) && lit(near[1]) && near.some(cloth))) out[i] = C.h;
+  }
 }
 
 // Special forms recolour the finished sprite pixel for pixel, so his shape never changes.

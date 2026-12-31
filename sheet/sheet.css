@@ -1,49 +1,130 @@
-:root { color-scheme: light dark; --bg: light-dark(#D6D3EC, #1D1B2A); --ink: light-dark(#16151F, #EDEBFA); --soft: light-dark(#C2BEE0, #2A2838); --line: light-dark(#8C8AB0, #56536F); --red: #FF4D5E; --top: light-dark(#FF4D5E, #A3264A); --btn: light-dark(#F6F4FF, #35324A); }
-:root[data-theme=light] { color-scheme: light }
-:root[data-theme=dark] { color-scheme: dark }
+:root { color-scheme: light; --bg: #D6D3EC; --ink: #16151F; --red: #FF4D5E; --top: #FF4D5E; --on-top: #16151F; --btn: #F6F4FF; --pick: #16151F; --on-pick: #FFC93C; --side: max(16px, calc((100vw - 1344px) / 2)); --foot: 0px }
+:root[data-theme=dark] { color-scheme: dark; --bg: #1D1B2A; --ink: #EDEBFA; --top: #A3264A; --on-top: #FFFFFF; --btn: #35324A; --pick: #FFC93C; --on-pick: #16151F }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { color-scheme: dark; --bg: #1D1B2A; --ink: #EDEBFA; --top: #A3264A; --on-top: #FFFFFF; --btn: #35324A; --pick: #FFC93C; --on-pick: #16151F } }
 * { box-sizing: border-box; min-width: 0 }
-body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Nunito Sans", system-ui, sans-serif; overflow-x: clip }
-.band { padding: clamp(24px, 3.5vw, 52px) max(16px, calc((100vw - 1280px) / 2)) }
-.top { background: var(--top); color: #16151F; padding-top: 18px; padding-bottom: 20px }
-:root[data-theme=dark] .top { color: #fff }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .top { color: #fff } }
-h1, h2, h3, .card h3, #sname { font-family: "Pixelify Sans", "Trebuchet MS", sans-serif; font-weight: 600; line-height: 1.05; margin: 0 }
-h1 { font-size: clamp(30px, 5vw, 46px) }
-h2 { font-size: clamp(28px, 4vw, 40px) }
-h3 { font-size: 24px; margin: 34px 0 14px }
-p { margin: 8px 0 20px; max-width: 66ch }
-.row { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px }
-button { font: 700 15px/1 "Nunito Sans", system-ui, sans-serif; color: var(--ink); background: var(--btn); border: 2px solid #16151F; border-radius: 4px; min-height: 44px; padding: 0 14px; cursor: pointer; touch-action: manipulation }
-button[aria-pressed=true] { background: #16151F; color: #FFC93C }
-:root[data-theme=dark] button[aria-pressed=true] { background: #FFC93C; color: #16151F }
-@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) button[aria-pressed=true] { background: #FFC93C; color: #16151F } }
-button:focus-visible { outline: 3px solid #FFC93C; outline-offset: 2px }
-.stage, .facestage { background: #16151F; border-radius: 6px; padding: 8px; color: #EDEBFA }
-.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 6px }
-.pair canvas { width: 100%; display: block; border-radius: 3px }
-.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 4px 4px }
-.set { display: flex; flex-wrap: wrap; gap: 6px }
-#sname { font-size: 24px; min-width: 7.5em }
-.scroll { overflow-x: auto; display: flex; gap: 4px; padding: 10px 4px 4px }
-.strip button { flex: none; padding: 0; min-height: 0; border-color: #474560; background: #2A2838; color: #CFCDE8; display: grid; justify-items: center; font-size: 13px }
-.strip button b { padding: 5px }
-.strip button[aria-current=true] { border-color: #FFC93C; color: #FFC93C }
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 26px 20px }
-.cards.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)) }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Nunito Sans", system-ui, sans-serif; overflow-x: clip; -webkit-text-size-adjust: 100% }
+.pic { position: relative; overflow: hidden }
+.pic + .pic { margin-top: 4px }
+canvas { display: block; transform-origin: 0 0; image-rendering: crisp-edges; image-rendering: pixelated }
+.band { padding: clamp(24px, 3.5vw, 48px) var(--side); scroll-margin-top: 44px }
+h1, h2, h3, #sname { font-family: "Jersey 15", "Trebuchet MS", sans-serif; font-weight: 400; line-height: 1; margin: 0 }
+h1, h2 { font-size: 45px }
+h3 { font-size: 30px; margin: 40px 0 16px }
+p { margin: 6px 0 22px; max-width: 66ch }
+
+/* title and links: stays at the top while scrolling */
+.top { position: sticky; top: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 28px; padding-block: 8px; background: var(--top); color: var(--on-top) }
+nav { display: flex; flex: 1; gap: 4px }
+nav a { font: 30px/44px "Jersey 15", "Trebuchet MS", sans-serif; padding: 0 14px; border-radius: 4px; color: inherit; text-decoration: none; white-space: nowrap }
+nav a:hover { background: #16151F33 }
+nav a[aria-current] { background: #16151F; color: #FFC93C }
+.red { background: var(--top); padding-block: 4px 24px }
+
+button { font: 700 15px/1 "Nunito Sans", system-ui, sans-serif; color: var(--ink); background: var(--btn); border: 2px solid #16151F; border-radius: 4px; min-height: 44px; padding: 0 14px; cursor: pointer; touch-action: manipulation; white-space: nowrap }
+button[aria-pressed=true] { background: var(--pick); color: var(--on-pick) }
+#all.paused { background: #FFC93C; color: #16151F }
+button:focus-visible, a:focus-visible { outline: 3px solid #FFC93C; outline-offset: 2px }
+.stage button:focus-visible, .facestage button:focus-visible { outline-color: #FFFFFF; outline-offset: -4px }
+.stage, .facestage { background: #16151F; border-radius: 6px; padding: 8px; color: #EDEBFA; scroll-margin-top: 68px }
+.facestage { scroll-margin-top: 60px }
+.stage button[aria-pressed=true], .facestage button[aria-pressed=true] { background: #FFC93C; color: #16151F }
+.arrow { width: 48px; padding: 0; display: grid; place-items: center }
+.arrow svg { width: 14px; height: 18px; fill: currentColor; shape-rendering: crispEdges }
+#nextmove svg { transform: scaleX(-1) }
+.bar { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 0 0 }
+.bar.name { flex-wrap: nowrap; gap: 12px; padding: 0 0 8px }
+.set { display: flex; gap: 6px }
+/* the frame buttons stay on screen while a tall move is looked at */
+.tools { display: contents }
+.step { position: sticky; bottom: var(--foot); z-index: 1; padding-block: 10px 8px; background: #16151F }
+.step + .bar { padding-top: 0 }
+#sname { font-size: 30px; flex: 1; white-space: nowrap }
+.pair { display: grid; gap: 6px }
+.view { overflow-x: auto; overscroll-behavior-x: contain; border-radius: 3px; scrollbar-width: thin; scrollbar-color: #8C8AB0 #16151F }
+.hint { margin: 6px 0 0; font-size: 14px; color: #CFCDE8 }
+.hint[hidden] { display: none }
+.small span { display: block; font-size: 14px; line-height: 1; padding: 9px 0 6px; color: #CFCDE8 }
+.strip { overflow-x: auto; display: flex; gap: 4px; padding: 10px 0 2px; scrollbar-width: thin; scrollbar-color: #8C8AB0 #16151F }
+.strip button { flex: none; padding: 0; min-height: 0; border-color: #6A67A6; background: #6A67A6; color: #FFFFFF; display: grid; justify-items: start; font-size: 14px }
+.strip button b { padding: 5px 0; width: 100%; background: #35324A }
+.strip button[aria-current=true] { border-color: #FFC93C }
+.strip button[aria-current=true] b { background: #FFC93C; color: #16151F }
+
+/* faces zoomed in on a small screen: one row of emotions stays on top, so the face is always in view */
+.tall .emos { display: flex; flex-wrap: nowrap; overflow-x: auto; position: sticky; top: 60px; z-index: 1; margin-top: -8px; padding-block: 8px; background: #16151F; scrollbar-width: none }
+.tall .emos button { flex: none; padding: 0 12px }
+
+.cards { display: grid; align-items: start; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 28px 20px }
+#powercards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 600px), 1fr)) }
+#facecards { grid-template-columns: repeat(auto-fill, minmax(min(100%, 384px), 1fr)) }
+.card { scroll-margin-top: 72px }
 .card header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
-.card h3 { font-size: 22px; margin: 0 }
-.card header span { font-size: 14px; flex: 1 }
-.card header button { min-height: 44px; padding: 0 12px; font-size: 14px }
+.card h3 { margin: 0 }
+.card header span { font-size: 14px; flex: 1; padding-top: 4px }
+.card header button { padding: 0 12px }
 .flagged header button { background: var(--red); color: #16151F }
-.panels { display: flex; flex-wrap: wrap; gap: 4px; cursor: pointer; background: none; border: 0; padding: 0; width: 100%; min-height: 0 }
-.panels canvas { display: block; flex-grow: 1; border-radius: 3px }
-.panels canvas.one { flex: 1 1 100%; width: 100% }
-.wide .panels { cursor: default }
-.wide .panels canvas { flex: 1 1 224px; height: 200px; width: 224px }
-.swatches { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-top: 16px }
-.swatches div { font-size: 14px }
+.panels { display: block; width: 100%; min-height: 0; background: none; border: 0; border-radius: 0; padding: 0 }
+.emos { display: flex; flex-wrap: wrap; gap: 6px }
+.facestage .bar { padding: 6px 0 10px }
+
+.swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 20px; margin-top: 18px; font-size: 15px }
 .swatches span { display: flex; margin-top: 5px }
-.swatches i { width: 34px; height: 34px }
+.swatches i { flex: 0 1 34px; height: 34px }
+@media (min-width: 1000px) {
+  .tools { position: sticky; bottom: var(--foot); z-index: 1; display: flex; flex-wrap: wrap; gap: 0 16px; padding-bottom: 10px; margin-bottom: -10px; background: #16151F }
+  .step { position: static; padding-bottom: 0 }
+  .step + .bar { padding-top: 10px }
+  #movecards { grid-template-columns: repeat(auto-fill, minmax(426px, 1fr)) }
+}
 .notes { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #16151F; color: #fff; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 2 }
 .notes[hidden] { display: none }
 .notes span { flex: 1; font-weight: 700 }
+
+@media (max-width: 900px) { nav a { padding: 0 10px } }
+/* no room for title and links in one line: the title scrolls away, the links stay */
+@media (max-width: 819px) {
+  .top { gap: 8px; top: -53px }
+  h1 { flex: 1 0 100% }
+}
+/* phones: pictures run to the edges of the screen, buttons sit in even rows */
+@media (max-width: 560px) {
+  .top { padding-inline: 12px }
+  h1 { padding-left: 4px }
+  nav { gap: 2px }
+  nav a { font-size: 22.5px; padding: 0 9px }
+  .band { scroll-margin-top: 38px }
+  .red { padding: 0 }
+  .stage, .facestage { border-radius: 0; padding: 8px 0; scroll-margin-top: 59px }
+  .stage .bar, .stage > .small span, .strip, .facestage .bar, .emos, .hint { padding-inline: 12px }
+  .hint { max-width: none }
+  .facestage, .panels { margin-inline: calc(-1 * var(--side)); width: calc(100% + 2 * var(--side)) }
+  .view { border-radius: 0 }
+  .arrow { width: 44px }
+  #back { padding: 0 10px }
+  .notes { padding-inline: 12px; gap: 8px }
+  .notes button { padding: 0 10px }
+  .bar .three { display: grid; grid-template-columns: repeat(3, 1fr); width: 100% }
+  .bar .three button { padding: 0 4px }
+  .facestage:not(.tall) .emos { display: grid; grid-template-columns: 1fr 1fr 1fr 1.16fr }
+  .facestage:not(.tall) .emos button { padding: 0; font-size: 14px }
+  #tour { grid-column: span 3 }
+}
+@media (max-width: 385px) {
+  nav a { padding: 0 6px }
+  .top button { padding: 0 10px }
+  #sname { font-size: 22.5px }
+  h1, h2 { font-size: 37.5px }
+  h1 { height: 45px; line-height: 45px }
+}
+@media (max-width: 350px) {
+  nav a { padding: 0 4px; font-size: 20px }
+  .top button { padding: 0 7px; font-size: 14px }
+  .bar .three button { padding: 0 }
+  .bar .three button, .facestage:not(.tall) .emos button { font-size: 13px }
+}
+/* a phone held sideways: the face comes right under the buttons */
+@media (max-height: 500px) {
+  .facestage { display: flex; flex-direction: column }
+  .facestage .bar { order: 1; padding: 10px 0 2px }
+  .facestage .pair { margin-top: 8px }
+}

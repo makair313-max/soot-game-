@@ -3,53 +3,59 @@
 <head>
 <meta charset="utf-8">
 <title>Soot sprite sheet</title>
-<meta name="claude:search" content="Animated sprite sheet for Soot, a small black pixel-art bunny with amber eyes and a red scarf, hero of a 2D platformer. Every move, power and cutscene expression plays at normal size and 4x zoom on dark and light backgrounds. Step through frames, change speed, switch emotions, and flag anything that needs work. Also known as a character animation viewer or model sheet.">
+<meta name="claude:search" content="Animated sprite sheet for Soot, a small black pixel-art bunny with amber eyes and a red scarf, hero of a 2D platformer. Every move, power and cutscene expression plays at normal size and zoomed in, on dark and light backgrounds. Step through frames, change speed, switch emotions, and flag anything that needs work. Also known as a character animation viewer or model sheet.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600&family=Nunito+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+15&family=Nunito+Sans:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="./sheet/sheet.css">
 </head>
 <body>
 <header class="band top">
-  <div class="row">
-    <h1>Soot sprite sheet</h1>
-    <button id="all" type="button" aria-pressed="false">Pause everything</button>
-  </div>
-  <section class="stage" aria-label="Inspection stage">
-    <div class="pair" id="stagepair"></div>
-    <div class="bar">
-      <strong id="sname">Idle</strong>
-      <span class="set"><button id="prev" type="button">Back a frame</button><button id="play" type="button">Pause</button><button id="next" type="button">Next frame</button></span>
-      <span class="set" id="speeds"></span>
-      <span class="set" id="zooms"></span>
-      <button id="flip" type="button">Face left</button>
-    </div>
-    <div class="scroll strip" id="strip" aria-label="Frames"></div>
-  </section>
+  <h1>Soot sprite sheet</h1>
+  <nav id="nav" aria-label="Sections"><a href="#moves">Moves</a><a href="#powers">Powers</a><a href="#closeups">Close-ups</a></nav>
+  <button id="all" type="button">Pause all</button>
 </header>
+<section class="band red">
+  <div class="stage" id="stage" aria-label="Stage">
+    <div class="bar name">
+      <span class="set"><button class="arrow" id="prevmove" type="button" aria-label="Previous move" title="Previous move"><svg viewBox="0 0 7 9" aria-hidden="true"><path d="M5 0h2v2h-2v2h-2v1h2v2h2v2h-2v-2h-2v-1h-2v-1h-1v-1h1v-1h2v-1h2z"/></svg></button><button class="arrow" id="nextmove" type="button" aria-label="Next move" title="Next move"><svg viewBox="0 0 7 9" aria-hidden="true"><path d="M5 0h2v2h-2v2h-2v1h2v2h2v2h-2v-2h-2v-1h-2v-1h-1v-1h1v-1h2v-1h2z"/></svg></button></span>
+      <strong id="sname" aria-live="polite">Idle</strong>
+      <button id="back" type="button">Back to list</button>
+    </div>
+    <div class="pair" id="stagepair"></div>
+    <p class="hint" id="stagehint" hidden>Scroll the picture sideways to see the rest.</p>
+    <div class="small"><span>Normal size</span><div id="stagesmall"></div></div>
+    <div class="tools">
+      <div class="bar step"><span class="set three"><button id="prev" type="button">Back a frame</button><button id="play" type="button">Pause</button><button id="next" type="button">Next frame</button></span></div>
+      <div class="bar"><span class="set three" id="speeds"></span><span class="set three" id="zooms"><button id="flip" type="button">Face left</button></span></div>
+    </div>
+    <div class="strip" id="strip" aria-label="Frames"></div>
+  </div>
+</section>
 <main>
-  <section class="band">
+  <section class="band" id="moves">
     <h2>Moves</h2>
-    <p>Large panels are 4x zoom, the strip under them is normal size. Tap a panel to inspect that animation frame by frame on the stage above.</p>
-    <div class="cards" id="moves"></div>
+    <p>The big pictures are zoomed in, the strip below is normal size. Tap one to go through it frame by frame.</p>
+    <div class="cards" id="movecards"></div>
   </section>
-  <section class="band powers">
+  <section class="band" id="powers">
     <h2>Powers</h2>
-    <p>One animation per power, in the order he finds them. The scarf takes each power's color and glow.</p>
-    <div class="cards" id="powers"></div>
+    <p>In the order he finds them. His scarf takes on the color of each power. Shrink also has its own idle and run.</p>
+    <div class="cards" id="powercards"></div>
   </section>
-  <section class="band faces">
+  <section class="band" id="closeups">
     <h2>Cutscene close-ups</h2>
     <p>Pick an emotion and watch his face change into it.</p>
-    <div class="facestage">
+    <div class="facestage" id="facestage">
+      <div class="emos" id="emos"><button id="tour" type="button" aria-pressed="false">Play all in turn</button></div>
+      <div class="bar"><span class="set three" id="fzooms"></span></div>
       <div class="pair" id="facepair"></div>
-      <div class="bar"><span class="set" id="emos"></span></div>
-      <div class="bar"><button id="tour" type="button" aria-pressed="false">Play all in turn</button><span class="set" id="fzooms"></span></div>
+      <p class="hint" id="facehint" hidden>Scroll the picture sideways to see the rest.</p>
     </div>
     <h3>Every expression</h3>
-    <div class="cards wide" id="faces"></div>
+    <div class="cards" id="facecards"></div>
   </section>
-  <section class="band extra">
+  <section class="band">
     <h2>Colors</h2>
     <div class="swatches" id="swatches"></div>
   </section>
