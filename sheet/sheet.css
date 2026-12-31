@@ -1,0 +1,49 @@
+:root { color-scheme: light dark; --bg: light-dark(#D6D3EC, #1D1B2A); --ink: light-dark(#16151F, #EDEBFA); --soft: light-dark(#C2BEE0, #2A2838); --line: light-dark(#8C8AB0, #56536F); --red: #FF4D5E; --top: light-dark(#FF4D5E, #A3264A); --btn: light-dark(#F6F4FF, #35324A); }
+:root[data-theme=light] { color-scheme: light }
+:root[data-theme=dark] { color-scheme: dark }
+* { box-sizing: border-box; min-width: 0 }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 "Nunito Sans", system-ui, sans-serif; overflow-x: clip }
+.band { padding: clamp(24px, 3.5vw, 52px) max(16px, calc((100vw - 1280px) / 2)) }
+.top { background: var(--top); color: #16151F; padding-top: 18px; padding-bottom: 20px }
+:root[data-theme=dark] .top { color: #fff }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) .top { color: #fff } }
+h1, h2, h3, .card h3, #sname { font-family: "Pixelify Sans", "Trebuchet MS", sans-serif; font-weight: 600; line-height: 1.05; margin: 0 }
+h1 { font-size: clamp(30px, 5vw, 46px) }
+h2 { font-size: clamp(28px, 4vw, 40px) }
+h3 { font-size: 24px; margin: 34px 0 14px }
+p { margin: 8px 0 20px; max-width: 66ch }
+.row { display: flex; gap: 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; margin-bottom: 14px }
+button { font: 700 15px/1 "Nunito Sans", system-ui, sans-serif; color: var(--ink); background: var(--btn); border: 2px solid #16151F; border-radius: 4px; min-height: 44px; padding: 0 14px; cursor: pointer; touch-action: manipulation }
+button[aria-pressed=true] { background: #16151F; color: #FFC93C }
+:root[data-theme=dark] button[aria-pressed=true] { background: #FFC93C; color: #16151F }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) button[aria-pressed=true] { background: #FFC93C; color: #16151F } }
+button:focus-visible { outline: 3px solid #FFC93C; outline-offset: 2px }
+.stage, .facestage { background: #16151F; border-radius: 6px; padding: 8px; color: #EDEBFA }
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 6px }
+.pair canvas { width: 100%; display: block; border-radius: 3px }
+.bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; padding: 12px 4px 4px }
+.set { display: flex; flex-wrap: wrap; gap: 6px }
+#sname { font-size: 24px; min-width: 7.5em }
+.scroll { overflow-x: auto; display: flex; gap: 4px; padding: 10px 4px 4px }
+.strip button { flex: none; padding: 0; min-height: 0; border-color: #474560; background: #2A2838; color: #CFCDE8; display: grid; justify-items: center; font-size: 13px }
+.strip button b { padding: 5px }
+.strip button[aria-current=true] { border-color: #FFC93C; color: #FFC93C }
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 26px 20px }
+.cards.wide { grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)) }
+.card header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px }
+.card h3 { font-size: 22px; margin: 0 }
+.card header span { font-size: 14px; flex: 1 }
+.card header button { min-height: 44px; padding: 0 12px; font-size: 14px }
+.flagged header button { background: var(--red); color: #16151F }
+.panels { display: flex; flex-wrap: wrap; gap: 4px; cursor: pointer; background: none; border: 0; padding: 0; width: 100%; min-height: 0 }
+.panels canvas { display: block; flex-grow: 1; border-radius: 3px }
+.panels canvas.one { flex: 1 1 100%; width: 100% }
+.wide .panels { cursor: default }
+.wide .panels canvas { flex: 1 1 224px; height: 200px; width: 224px }
+.swatches { display: flex; flex-wrap: wrap; gap: 14px 26px; margin-top: 16px }
+.swatches div { font-size: 14px }
+.swatches span { display: flex; margin-top: 5px }
+.swatches i { width: 34px; height: 34px }
+.notes { position: sticky; bottom: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: #16151F; color: #fff; padding: 10px 16px calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 2 }
+.notes[hidden] { display: none }
+.notes span { flex: 1; font-weight: 700 }
