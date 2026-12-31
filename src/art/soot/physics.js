@@ -24,6 +24,15 @@ export class SootPhysics {
     for (let i = 0; i < 7; i++) this.rope.push({ x: anchor[0] - i * 2.6, y: anchor[1] + i * 0.6, px: anchor[0] - i * 2.6, py: anchor[1] + i * 0.6 });
     this.ready = true;
   }
+  // A somersault leaves the ear angles a whole turn ahead. Forget full turns when a new animation
+  // starts, or the ears would spin all the way back around his head.
+  unwind(ears) {
+    if (!this.ready) return;
+    for (const [s, target] of [[this.na, ears[0]], [this.fa, ears[2]]]) {
+      const turns = Math.round((s.x - target) / (2 * Math.PI)) * 2 * Math.PI;
+      s.x -= turns; s.q -= turns;
+    }
+  }
   // ears: target [na, nb, fa, fb]; head: head position; knot: scarf knot position (both relative
   // to Soot); vel: Soot's speed through the air in pixels per step; dir: 1 facing right, -1 left
   // (everything here is worked out facing right, so vel.x is speed toward his face).

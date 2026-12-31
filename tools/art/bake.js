@@ -23,14 +23,14 @@ for (const d of defs) {
     if (f.vel) s += ` vel: ${n(f.vel)},`;
     if (f.size) s += ` size: ${f.size},`;
     for (const k of ['form']) if (f[k]) s += ` ${k}: '${f[k]}',`;
-    for (const k of ['ground', 'hide', 'noscarf']) if (f[k]) s += ` ${k}: 1,`;
+    for (const k of ['ground', 'hide', 'noscarf', 'scarfover']) if (f[k]) s += ` ${k}: 1,`;
     s += `\n      rows: [\n${f.rows.map((r) => `        '${r}',`).join('\n')}\n      ],`;
     if (f.scene) s += `\n      scene: ${layer(f.scene)},`;
     if (f.back) s += `\n      back: ${layer(f.back)},`;
     if (f.front) s += `\n      front: ${layer(f.front)},`;
     return s + ' },';
   });
-  out.push(`  ${a.name}: { name: '${a.name}', title: ${JSON.stringify(a.title)}, loop: ${a.loop}, power: '${a.power}', speed: ${a.speed}, frames: [\n${frames.join('\n')}\n  ] },`);
+  out.push(`  ${a.name}: { name: '${a.name}', title: ${JSON.stringify(a.title)}, loop: ${a.loop},${a.loopFrom ? ` loopFrom: ${a.loopFrom},` : ''} power: '${a.power}', speed: ${a.speed}, frames: [\n${frames.join('\n')}\n  ] },`);
 }
 mkdirSync(new URL('../../src/sprites/', import.meta.url), { recursive: true });
 writeFileSync(new URL('../../src/sprites/soot.js', import.meta.url), `// SOOT: every animation frame as pixel rows. One character = one pixel, see CHAR in

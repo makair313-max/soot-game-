@@ -68,3 +68,14 @@ automatic checks; the result must be "problems: 0".
 5. Feet are planted exactly or clearly in the air. No sliding.
 6. The face fits the action: use eye and mouth shapes with intent and keep them readable.
 7. No muddle: if limbs melt into a dark lump, change the pose until each reads.
+
+## Added after the first review
+
+- `scarfover: 1` (frame or whole animation): the scarf tail is drawn across the cotton tail instead of behind it.
+- `noscarf: 1`: no scarf tail at all (he is underground).
+- `edge`: bright effect pixels get a one-pixel dark line on the back layer automatically (default `'5'`). `edge: false` turns it off.
+- `fx: (back, front, scene) => ({ back, front, scene })`: `scene` is for props he touches (the vine). The game leaves it out.
+- `loopFrom: n`: frames before index n play once as an intro, then the rest loops.
+- Scarf glow is live: the lit side of its outline shines. It adds no pixels, so do not draw glow yourself.
+- Leaf greens for scenery: `G` lit, `H` mid, `J` shade.
+- A clip that ends a whole turn round (somersault) is fine: full turns are forgotten when the next animation starts.

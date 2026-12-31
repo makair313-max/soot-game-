@@ -54,10 +54,10 @@ export function checkAnim(a, st, def) {
   // no popping between neighbouring frames
   for (let i = 0; i < n; i++) {
     if (i === n - 1 && !a.loop) break;
-    const f = a.frames[i], g = a.frames[(i + 1) % n];
+    const j = i === n - 1 ? a.loopFrom || 0 : i + 1, f = a.frames[i], g = a.frames[j];
     if (f.size !== g.size || f.hide || g.hide || f.noscarf || g.noscarf) continue; // (noscarf: he is underground)
     const d = dist(f.headAt, g.headAt), lim = def.headJump || 4.3;
-    if (d > lim) out.push(`frames ${i + 1} to ${((i + 1) % n) + 1}: head jumps ${d.toFixed(1)} px (limit ${lim})`);
+    if (d > lim) out.push(`frames ${i + 1} to ${j + 1}: head jumps ${d.toFixed(1)} px (limit ${lim})`);
   }
   // planted feet must travel backwards at exactly the walking speed
   if (def.speed) for (const k of ['nfoot', 'ffoot']) for (let i = 0; i < n; i++) {

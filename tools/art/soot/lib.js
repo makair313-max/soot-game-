@@ -63,6 +63,7 @@ export function bakeAnim(def) {
     if (f.vel || def.vel) out.vel = f.vel || def.vel;
     if (f.form || def.form) out.form = f.form || def.form;
     if (f.ground ?? def.ground) out.ground = 1;
+    if (f.scarfover ?? def.scarfover) out.scarfover = 1;
     // layers: scene = props he touches (a vine), back = effects behind him, front = effects before him
     const fx = f.fx ? f.fx(new Fx(), new Fx(), new Fx()) : null;
     const edge = f.edge ?? def.edge ?? '5';
@@ -75,6 +76,6 @@ export function bakeAnim(def) {
     if (f.hide) out.hide = 1;
     return out;
   });
-  return { name: def.name, title: def.title || def.name, group: def.group || 'move', loop: def.loop !== false, power: def.power || 'none', speed: def.speed || 0, frames };
+  return { name: def.name, title: def.title || def.name, group: def.group || 'move', loop: def.loop !== false, loopFrom: def.loopFrom || 0, power: def.power || 'none', speed: def.speed || 0, frames };
 }
 export { BASE, core };

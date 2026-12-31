@@ -8,6 +8,7 @@ export class SootPlayer {
   set(anim, keepPhysics = false) {
     this.anim = anim; this.i = 0; this.left = anim.frames[0].ms; this.t = 0; this.done = false;
     if (!keepPhysics || !this.phys) this.phys = new SootPhysics();
+    this.phys.unwind(anim.frames[0].ears);
     this.sim();
   }
   get frame() { return this.anim.frames[this.i]; }
@@ -21,7 +22,7 @@ export class SootPlayer {
     this.left -= 1000 / 60;
     while (this.left <= 0) {
       if (this.i < this.anim.frames.length - 1) this.i++;
-      else if (this.anim.loop) this.i = 0;
+      else if (this.anim.loop) { this.i = this.anim.loopFrom || 0; this.phys.unwind(this.frame.ears); } // loopFrom: frames before it are an intro
       else { this.done = true; this.left = 1e9; break; }
       this.left += this.frame.ms;
     }

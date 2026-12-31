@@ -21,8 +21,8 @@ export async function loadAnims({ strict = true, only = null } = {}) {
 // Final pixels of every frame, with physics settled over a few loops.
 export function settle(anim) {
   const pl = new SootPlayer(anim), n = anim.frames.length, out = new Array(n), seen = [];
-  const total = anim.frames.reduce((a, f) => a + f.ms, 0), warm = anim.loop ? Math.ceil(Math.max(3000, total * 2) / 16.67) : 0;
-  if (!anim.loop) for (let k = 0; k < 240; k++) pl.sim();
+  const total = anim.frames.reduce((a, f) => a + f.ms, 0), cyclic = anim.loop && !anim.loopFrom, warm = cyclic ? Math.ceil(Math.max(3000, total * 2) / 16.67) : 0;
+  if (!cyclic) for (let k = 0; k < 240; k++) pl.sim();
   for (let k = 0; k < warm; k++) pl.step();
   const steps = Math.ceil(total / 16.67) + 2;
   for (let k = 0; k < steps; k++) { (seen[pl.i] ||= []).push({ ears: pl.pose.ears, scarf: pl.pose.scarf, px: pl.pixels(), t: pl.t }); pl.step(); }

@@ -20,10 +20,14 @@ export function compose(frame, ears, scarf, opts = {}) {
     drawEar(g, frame.ef[0] + OX, frame.ef[1] + GY, ears[2], ears[3], 2, 2, o); tidy(g, 2);
     drawEar(g, frame.en[0] + OX, frame.en[1] + GY, ears[0], ears[1], 3, 3, o); tidy(g, 3);
   }
-  g.stamp(frame.rows, frame.x + OX, frame.y + GY, 4, 4);
+  // scarfover: the scarf tail lies across his cotton tail instead of behind it
+  if (frame.scarfover) {
+    g.stamp(frame.rows.map((r) => r.replace(/[^Ccq]/g, '.')), frame.x + OX, frame.y + GY, 0.5, 1);
+    g.stamp(frame.rows.map((r) => r.replace(/[Ccq]/g, '.')), frame.x + OX, frame.y + GY, 4, 4);
+  } else g.stamp(frame.rows, frame.x + OX, frame.y + GY, 4, 4);
   let out = finish(g);
   if (frame.form && FORMS[frame.form]) out = FORMS[frame.form](out, g, opts.t || 0);
-  if (opts.glow !== undefined && opts.glow !== null) addGlow(out, opts.glow);
+  if (opts.glow !== undefined && opts.glow !== null && frame.form !== 'ghost') addGlow(out, opts.glow);
   return out;
 }
 
@@ -33,6 +37,8 @@ function addGlow(out, clock) {
   const edge = [];
   for (let i = W; i < out.length; i++) if (out[i] === C.o && (!out[i - 1] || !out[i - W])) edge.push(i);
   for (const i of edge) out[i] = Math.sin((i % W) * 0.42 - ((i / W) | 0) * 0.3 + clock * 0.4) > -0.25 ? C.g : C.h;
+  const lit = (v) => v === C.g || v === C.h, cloth = (v) => v === C.S || v === C.L || v === C.s;
+  for (let i = W; i < out.length - W; i++) if (out[i] === C.o && lit(out[i - 1]) && lit(out[i - W]) && (cloth(out[i + 1]) || cloth(out[i + W]))) out[i] = C.h; // no dark hole in an inner corner
 }
 
 // Special forms recolour the finished sprite pixel for pixel, so his shape never changes.
@@ -47,6 +53,8 @@ const FORMS = {
       const i = y * W + x, ch = CHAR[out[i]];
       if (!out[i]) continue;
       if (GHOST[ch]) out[i] = C[GHOST[ch]];
+      if (g.grp[i] === 1) out[i] = C[{ L: 'S', S: 's' }[ch] || CHAR[out[i]]]; // scarf tail as deep as the ring, or it melts into him
+      if ('Ccq'.includes(ch)) continue; // the cotton tail stays whole
       const fade = y - (bottom - 6) + Math.round(Math.sin(x * 0.9 + t * 0.9));
       if (g.grp[i] !== 1 && fade > 0 && ((x + y) & 1 || fade > 5)) out[i] = 0;
     }
@@ -90,6 +98,7 @@ export function finish(g) {
       continue;
     }
     const k = CLASS[c];
+    if (k === COTTON && g.grp[i] === 1 && N4.some(([dx, dy]) => CLASS[at(x + dx, y + dy)] === SCARF)) { out[i] = C.o; continue; } // scarf lying over the cotton tail
     if (g.grp[i] < 4) { // ears and scarf tail get a line where something passes in front
       let line = false;
       for (const [dx, dy] of N4) if (at(x + dx, y + dy) && g.grp[(y + dy) * w + x + dx] > g.grp[i]) line = true;
