@@ -142,7 +142,7 @@ const float = (y, k) => ({
   narm: [-11.6, -11.4 + y + k], farm: [10.6, -14.4 + y + k], nelb: 1.4, felb: -1.4, tail: [-7, -4.6 + y], ears: [-0.14, 0, 0.14, 0], eye: 'open', mouth: 'smile',
 });
 const prism = {
-  name: 'prism', title: 'Prism Form', power: 'prism', loop: true, headJump: 6.5,
+  name: 'prism', edge: false, title: 'Prism Form', power: 'prism', loop: true, headJump: 6.5,
   frames: [
     { ms: 130, ground: true, pose: { ...gather, hip: [0.5, -5.6], chest: [0.5, -8.2], head: [0, 1], narm: [-1, -5.6], farm: [3, -5.6], tail: [-7.8, -4.8], eye: 'low', ears: [-0.6, -0.3, 0.6, 0.3] } },
     { ms: 200, ground: true, pose: { ...gather, hip: [0.5, -5.1], chest: [0.5, -7.6], head: [0, 2], narm: [-1, -4.8], farm: [3, -4.8], tail: [-8.2, -4.8], ears: [-0.9, -0.4, 0.9, 0.4] } },

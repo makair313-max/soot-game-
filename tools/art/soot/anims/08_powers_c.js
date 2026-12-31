@@ -342,7 +342,7 @@ function pale(pose) {
 const G = (y, p) => shift({ spread: 1, nfoot: [-3, -0.6, 2], ffoot: [-1.4, -0.8, 2], nknee: 0, fknee: 0, ...p }, 0, y);
 const near = (y0, a, b) => (y) => (Math.abs(y - y0) < a ? '3' : Math.abs(y - y0) < b ? '4' : '5');
 const ghost = {
-  name: 'ghost', title: 'Ghost Phase', power: 'ghost', loop: true, ms: 130,
+  name: 'ghost', title: 'Ghost Phase', edge: false, power: 'ghost', loop: true, ms: 130,
   frames: [
     { ms: 220, ground: true, pose: { hip: [0.5, -6.2], chest: [0.5, -9.9], head: [0, -1], eye: 'closed', narm: [-7, -6.6], farm: [7.6, -6.6], nelb: -1.4, felb: 1.4, ears: [-0.1, 0, 0.1, 0] },
       fx: front((t) => { t.stamp(['...34', '.334.', '33...'], 11, -19); t.stamp(['33...', '.334.', '...34'], 11, -14); }) },

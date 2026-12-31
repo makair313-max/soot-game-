@@ -27,16 +27,20 @@ export const COLORS = [
   '#FFC93C',   // 23 3  effect: base
   '#D9722A',   // 24 4  effect: deep
   '#7A2F2A',   // 25 5  effect: darkest
-  '#FFFFFF',   // 26 g  power glow around the scarf
+  '#FFFFFF',   // 26 g  power glow around the scarf, bright
+  '#BDBBD8',   // 27 h  power glow, dim
+  '#8FCB5E',   // 28 G  leaf and vine, lit      (scenery he touches, never his own colours)
+  '#4E9150',   // 29 H  leaf and vine, mid
+  '#23503F',   // 30 J  leaf and vine, shade
 ];
-export const CHAR = '.KDMRPpAaWSsLoCcqmtuU12345g';
+export const CHAR = '.KDMRPpAaWSsLoCcqmtuU12345ghGHJ';
 export const C = Object.fromEntries([...CHAR].map((ch, i) => [ch, i]));
 
 // What a pixel is made of, so outline and rim light can be added after ears and scarf move.
 export const FUR = 1, EAR = 2, SCARF = 3, COTTON = 4, FACE = 5, FX = 6;
 export const CLASS = [...CHAR].map((ch) =>
   ch === '.' ? 0 : 'KDMR'.includes(ch) ? FUR : 'Pp'.includes(ch) ? EAR : 'SsLo'.includes(ch) ? SCARF
-    : 'Ccq'.includes(ch) ? COTTON : '12345g'.includes(ch) ? FX : FACE);
+    : 'Ccq'.includes(ch) ? COTTON : '12345ghGHJ'.includes(ch) ? FX : FACE);
 
 // Scarf + effect colours for every power: [base, shade, light, outline, glow] and effect ramp 1-5.
 export const POWERS = {
@@ -50,7 +54,7 @@ export const POWERS = {
   echo:   { scarf: ['#8A6BF0', '#5539B0', '#CBB8FF', '#281A5E'], glow: '#B39CFF', fx: ['#FFFFFF', '#E0D6FF', '#B79CFF', '#7E5BE6', '#43309A'] },
   ghost:  { scarf: ['#8FF0C4', '#4CB398', '#DEFFF0', '#1E5058'], glow: '#B8FFE0', fx: ['#F2FFF9', '#C4FBE2', '#8FF0C4', '#4FB8A0', '#2B6A74'] },
   star:   { scarf: ['#FFD95C', '#D08F2A', '#FFF6C0', '#5E3A1C'], glow: '#FFEFA0', fx: ['#FFFFFF', '#FFF6C0', '#FFDF6A', '#F2A83A', '#A8622A'] },
-  prism:  { scarf: ['#FF6AA8', '#A63CC0', '#FFF0A8', '#3E2270'], glow: '#FFFFFF', fx: ['#FFFFFF', '#FFF0A8', '#8FF0C4', '#6FB8FF', '#C07CFF'] },
+  prism:  { scarf: ['#FF6AA8', '#A63CC0', '#FFF0A8', '#3E2270'], glow: '#EFE0FF', fx: ['#FFFFFF', '#FFF0A8', '#8FF0C4', '#6FB8FF', '#C07CFF'] },
 };
 
 const rgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
@@ -61,6 +65,6 @@ export function paletteFor(power = 'none') {
   const P = POWERS[power], t = COLORS.map((c) => (c ? rgb(c) : [0, 0, 0]));
   t[C.S] = rgb(P.scarf[0]); t[C.s] = rgb(P.scarf[1]); t[C.L] = rgb(P.scarf[2]); t[C.o] = rgb(P.scarf[3]);
   P.fx.forEach((c, i) => { t[C[String(i + 1)]] = rgb(c); });
-  if (P.glow) t[C.g] = rgb(P.glow);
+  if (P.glow) { t[C.g] = rgb(P.glow); t[C.h] = t[C.g].map((v, i) => Math.round(v * 0.35 + t[C.s][i] * 0.65)); }
   return (cache[power] = t);
 }

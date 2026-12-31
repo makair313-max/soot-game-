@@ -36,6 +36,9 @@ const DIAG = { rows: ['.MM..', 'MMMM.', 'MMMMM', '.MMMM', '...MM'], ax: 1, ay: 1
 function quarter({ rows, ax, ay }) { return { rows: rotRows(rows, 2), ax: rows.length - 1 - ay, ay: ax }; }
 export const FEET = [];
 { let a = FLAT, b = DIAG; for (let i = 0; i < 4; i++) { FEET[i * 2] = a; FEET[i * 2 + 1] = b; a = quarter(a); b = quarter(b); } }
+// Straight up or down the toe would end in a one-pixel spike, so those two keep a two-pixel toe.
+FEET[2] = { ...FEET[2], rows: ['MMM', 'MMM', 'MMM', 'MMM', 'MM.', 'MM.'] };
+FEET[6] = { ...FEET[6], rows: ['.MM', '.MM', 'MMM', 'MMM', 'MMM', 'MMM'] };
 
 const Z = { fleg: -8, tail: -4, farm: -6, body: 0, nleg: 6, narm: 12, scarf: 16, head: 24 };
 

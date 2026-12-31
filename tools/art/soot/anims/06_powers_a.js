@@ -51,10 +51,10 @@ function drillCore(pose, row, withEars, next) {
 }
 
 // Only his legs and tail are above the soil: head, ears and scarf are under the mound. The buried
-// scarf ring is painted out so its glow cannot leak, and the tiny size reels the scarf tail in.
+// scarf ring is painted out so its glow cannot leak, and the scarf tail is left out.
 const stub = (pose, row) => {
   const c = drillCore(pose, row, false, [-0.85, -0.35, -0.4, -0.3]);
-  return { ...c, rows: c.rows.map((r) => r.replace(/[SsLo]/g, 'K')), knot: [-4, -3], size: 0.2 };
+  return { ...c, rows: c.rows.map((r) => r.replace(/[SsLo]/g, 'K')), knot: [-4, -3], noscarf: 1 };
 };
 
 // Helical bands wrapped round a cone that points down from (cx, y0). Turns as `phase` runs 0 to 1.

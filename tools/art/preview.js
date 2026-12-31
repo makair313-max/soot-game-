@@ -33,7 +33,7 @@ export function paint(im, anim, i, px, x0, y0, s, box) { // box: {x,y,w,h} in po
   const pal = paletteFor(anim.power), f = anim.frames[i];
   const dot = (X, Y, c) => { if (c && X >= box.x && Y >= box.y && X < box.x + box.w && Y < box.y + box.h) im.rect(x0 + (X - box.x) * s, y0 + (Y - box.y) * s, s, s, [...pal[c], 255]); };
   const layer = (l) => l && l.rows.forEach((r, j) => [...r].forEach((ch, k) => ch !== '.' && dot(l.x + k, l.y + j, C[ch])));
-  layer(f.back);
+  layer(f.scene); layer(f.back);
   if (!f.hide) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) dot(x - OX, y - GY, px[y * W + x]);
   layer(f.front);
 }
@@ -41,7 +41,7 @@ export function boxOf(anim, st) {
   let x0 = 99, y0 = 99, x1 = -99, y1 = 4;
   st.frames.forEach((fr, i) => {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (fr.px[y * W + x]) { x0 = Math.min(x0, x - OX); x1 = Math.max(x1, x - OX); y0 = Math.min(y0, y - GY); y1 = Math.max(y1, y - GY); }
-    for (const l of [anim.frames[i].back, anim.frames[i].front]) if (l) { x0 = Math.min(x0, l.x); y0 = Math.min(y0, l.y); x1 = Math.max(x1, l.x + l.rows[0].length); y1 = Math.max(y1, l.y + l.rows.length); }
+    for (const l of [anim.frames[i].scene, anim.frames[i].back, anim.frames[i].front]) if (l) { x0 = Math.min(x0, l.x); y0 = Math.min(y0, l.y); x1 = Math.max(x1, l.x + l.rows[0].length); y1 = Math.max(y1, l.y + l.rows.length); }
   });
   return { x: x0 - 1, y: y0 - 1, w: x1 - x0 + 3, h: y1 - y0 + 3 };
 }

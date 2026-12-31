@@ -16,6 +16,7 @@ function smooth(P) { // Catmull-Rom through the chain points
 
 export function drawScarf(g, chain, z, grp, half = 1.55) {
   const P = smooth(chain), N = P.length - 1;
+  const [ex, ey] = P[N], [qx, qy] = P[N - 4], tx = ex - qx, ty = ey - qy;
   let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
   for (const [x, y] of P) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   for (let py = Math.floor(y0 - 3); py <= y1 + 3; py++) for (let px = Math.floor(x0 - 3); px <= x1 + 3; px++) {
@@ -26,7 +27,8 @@ export function drawScarf(g, chain, z, grp, half = 1.55) {
       const dx = wx - vx * u, dy = wy - vy * u, d = dx * dx + dy * dy;
       if (d < best) { best = d; bt = (i + u) / N; nx = dx; ny = dy; }
     }
-    const d = Math.sqrt(best), w = half * (bt < 0.15 ? 0.75 + bt * 1.7 : bt > 0.96 ? 0.85 : 1);
+    if (bt > 0.9 && (px + 0.5 - ex) * tx + (py + 0.5 - ey) * ty > 0) continue; // cut straight across at the end, like the close-ups
+    const d = Math.sqrt(best), w = half * (bt < 0.15 ? 0.75 + bt * 1.7 : 1 + Math.max(0, bt - 0.7) * 0.5);
     if (d >= w) continue;
     // folds: slow bands of light and shade along the cloth, lit from the top left
     const side = (-0.5 * nx - 0.85 * ny) / half, fold = Math.sin(bt * 9.5 + 0.6) * 0.3;

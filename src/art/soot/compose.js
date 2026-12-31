@@ -11,10 +11,10 @@ export const W = 96, H = 96, OX = 48, GY = 64; // origin: ground centre between 
 const N4 = [[0, 1], [1, 0], [-1, 0], [0, -1]];
 
 // frame: { x, y, rows, en:[x,y], ef:[x,y], size, form }   ears: [nearAngle, nearBend, farAngle, farBend]
-// scarf: chain points, or null.   opts: { glow: 0-3 pulse step or null, t: clock for special forms }
+// scarf: chain points, or null.   opts: { glow: clock for the power shimmer or null, t: clock for special forms }
 export function compose(frame, ears, scarf, opts = {}) {
   const g = new GBuf(W, H), size = frame.size || 1;
-  if (scarf) { drawScarf(g, scarf.map(([x, y]) => [x + OX, y + GY]), 1, 1, size < 1 ? 0.55 + size : 1.55); tidy(g, 1); }
+  if (scarf && !frame.noscarf) { drawScarf(g, scarf.map(([x, y]) => [x + OX, y + GY]), 1, 1, size < 1 ? 0.4 + size : 1.55); tidy(g, 1); }
   if (ears && frame.en) {
     const o = size < 1 ? { len: EAR_LEN * size, k: 0.42 + size * 0.58 } : {};
     drawEar(g, frame.ef[0] + OX, frame.ef[1] + GY, ears[2], ears[3], 2, 2, o); tidy(g, 2);
@@ -27,23 +27,17 @@ export function compose(frame, ears, scarf, opts = {}) {
   return out;
 }
 
-// Pulsing halo of whole pixels around the scarf: a solid inner ring and a dotted outer ring.
-function addGlow(out, phase) {
-  const ring = [];
-  for (let y = 2; y < H - 2; y++) for (let x = 2; x < W - 2; x++) {
-    const i = y * W + x;
-    if (out[i]) continue;
-    let near = 9;
-    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) if (out[i + dy * W + dx] === C.o) near = Math.min(near, Math.abs(dx) + Math.abs(dy));
-    if (near === 1 && (phase & 1 || (x + y) & 1)) ring.push(i);
-    else if (near === 2 && phase === 3 && (x + y) & 1) ring.push(i);
-  }
-  for (const i of ring) out[i] = C.g;
+// Power glow: the lit side of the scarf's outline shines in the power colour, with bright
+// stretches running along the cloth. The scarf keeps its exact size and shape.
+function addGlow(out, clock) {
+  const edge = [];
+  for (let i = W; i < out.length; i++) if (out[i] === C.o && (!out[i - 1] || !out[i - W])) edge.push(i);
+  for (const i of edge) out[i] = Math.sin((i % W) * 0.42 - ((i / W) | 0) * 0.3 + clock * 0.4) > -0.25 ? C.g : C.h;
 }
 
 // Special forms recolour the finished sprite pixel for pixel, so his shape never changes.
-const GHOST = { K: '5', D: '5', M: '4', R: '2', P: '3', p: '4', C: '1', c: '2', q: '3' };
-const RAIN = ['S', '2', '3', '4', '5', 's'];
+const GHOST = { K: '5', D: '2', M: '3', R: '1', P: '3', p: '4', C: '1', c: '2', q: '3' };
+const RAIN = ['S', 'A', '2', '3', '4', '5'];
 const FORMS = {
   // Ghost Phase: mint and see-through, legs fading into dotted mist
   ghost(out, g, t) {
@@ -58,14 +52,13 @@ const FORMS = {
     }
     return out;
   },
-  // Prism Form: every colour runs through his rim light and scarf
+  // Prism Form: every colour runs through his rim light and scarf; the cotton tail stays white
   prism(out, g, t) {
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x, ch = CHAR[out[i]];
-      const band = RAIN[(((x + y - t) >> 2) % 6 + 6) % 6];
+      const band = RAIN[(((x + y - t) >> 3) % 6 + 6) % 6];
       if (ch === 'R') out[i] = C[band];
       else if (ch === 'S') out[i] = C[band];
-      else if (ch === 'C' || ch === 'c') out[i] = ch === 'C' ? C['1'] : C[band];
     }
     return out;
   },

@@ -131,20 +131,20 @@ const fall = {
 // travels down exactly 3 pixels per frame, the same as the leaves, so nothing slides (48 px/s).
 const HAND = [[6.1, -20, -1.4], [6.1, -17, -1.6], [6.1, -14, -1], [3.6, -12.6, -1.6], [2.8, -13.8, -2], [4.6, -19, -2]]; // x, y, elbow: hold 3, let go, swing, reach
 const FOOT = [[3.6, -9.9, 0, 3.4], [3.6, -6.9, 0, 2.6], [3.6, -3.9, 0, 1], [0, -3.9, 1, 0.4], [-3, -5.4, 2, 1], [0.4, -10, 1, 4]]; // x, y, turn, knee: hold 3, push off, swing up 2
-const LEAF = ['....22', '..2233', '.22343', '.2343.', '4444..'];
+const LEAF = ['....JJ.', '..JJGGJ', '.JGGHGJ', 'JGGHHJ.', 'JGHHJ..', '.JJJ...'];
 function vine(back, i) {
   for (let y = -39; y <= 4; y++) {
     const t = (((y - i * 3) % 9) + 9) % 9; // the twist in the stalk scrolls down with his grip
-    back.px(6, y, t === 0 ? '5' : '3'); back.px(7, y, t === 1 ? '5' : '4'); back.px(8, y, '5');
+    back.px(6, y, t === 0 ? 'J' : 'G'); back.px(7, y, t === 1 ? 'J' : 'H'); back.px(8, y, 'J');
   }
   for (const y of [-41, -23, -5]) if (y + i * 3 > -40 && y + i * 3 < 0) back.stamp(LEAF, 9, y + i * 3);
-  return { back };
+  return { scene: back };
 }
 const climb = {
   name: 'climb', title: 'Climb', loop: true, ms: 62, vel: [0, -0.8],
   frames: [0, 1, 2, 3, 4, 5].map((i) => {
     const j = (i + 3) % 6, y = [0, -1, 0][i % 3];
-    return { fx: (back) => vine(back, i), pose: {
+    return { fx: (back, front, scene) => vine(scene, i), pose: {
       spread: 0.08, belly: 0, hip: [-1.4, -11.3 + y], chest: [0.2, -15.6 + y], head: [-4, -4 + y],
       narm: HAND[i].slice(0, 2), farm: HAND[j].slice(0, 2), nelb: HAND[i][2], felb: HAND[j][2], nfoot: FOOT[j].slice(0, 3), ffoot: FOOT[i].slice(0, 3), nknee: FOOT[j][3], fknee: FOOT[i][3], order: { narm: 30 },
       tail: [-6.2, -11.6 + y], ears: [-0.6 - y * 0.12, -0.25 + y * 0.2, -0.2 - y * 0.12, -0.25 + y * 0.2], eye: 'up', look: [0, -1],

@@ -23,7 +23,7 @@ export const EYES = {
   open:   lids(['.AA.', 'AWKA', 'AKKA', 'AKKA', '.aa.']),
   half:   lids(['.MM.', 'KKKK', 'AKKA', 'AKKA', '.aa.']),
   low:    lids(['....', '.MM.', 'KKKK', 'AKKA', '.aa.']),
-  closed: lids(['....', '....', '....', 'RMMR', '.RR.']),
+  closed: lids(['....', '....', 'K..K', 'RRRR', '....']),
   happy:  lids(['....', '.AA.', 'A..A', 'A..A', '....']),
   wide:   lids(['AAAA', 'AWKA', 'AKKA', 'AAAA', '.aa.']),
   mad:    lids(['KK..', 'AAKK', 'AWKA', 'AKKA', '.aa.']),

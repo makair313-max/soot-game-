@@ -1,6 +1,6 @@
 // Automatic sprite rules. Returns a list of plain-language problems for one baked animation.
 import { W, H, OX, GY } from '../../src/art/soot/compose.js';
-import { C, CHAR, CLASS, FX } from '../../src/art/palette.js';
+import { CHAR } from '../../src/art/palette.js';
 import { BASE } from './soot/rig.js';
 
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -15,19 +15,19 @@ export function checkAnim(a, st, def) {
       const px = v.px;
       // feet exactly on the ground, nothing below it
       let low = -999;
-      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = px[y * W + x]; if (c && CLASS[c] !== FX && CHAR[c] !== 'o' && !'SsL'.includes(CHAR[c])) low = Math.max(low, y - GY); }
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = px[y * W + x]; if (c && !'SsLogh'.includes(CHAR[c])) low = Math.max(low, y - GY); }
       if (f.ground && f.form !== 'ghost' && low !== -1) { out.push(`${id}: lowest pixel is row ${low}, a grounded frame must end on row -1 (${low > -1 ? 'sinks into' : 'floats above'} the ground)`); break; }
       // one connected figure, no stray pixels
       const seen = new Uint8Array(W * H), sizes = [];
       for (let s = 0; s < W * H; s++) {
-        if (!px[s] || seen[s] || CLASS[px[s]] === FX) continue;
+        if (!px[s] || seen[s]) continue;
         let q = [s], c = 0; seen[s] = 1;
         while (q.length) {
           const p = q.pop(); c++;
           const x = p % W, y = (p / W) | 0;
           for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
             const X = x + dx, Y = y + dy, j = Y * W + X;
-            if (X >= 0 && Y >= 0 && X < W && Y < H && px[j] && !seen[j] && CLASS[px[j]] !== FX) { seen[j] = 1; q.push(j); }
+            if (X >= 0 && Y >= 0 && X < W && Y < H && px[j] && !seen[j]) { seen[j] = 1; q.push(j); }
           }
         }
         sizes.push(c);
@@ -55,7 +55,7 @@ export function checkAnim(a, st, def) {
   for (let i = 0; i < n; i++) {
     if (i === n - 1 && !a.loop) break;
     const f = a.frames[i], g = a.frames[(i + 1) % n];
-    if (f.size !== g.size || f.hide || g.hide) continue;
+    if (f.size !== g.size || f.hide || g.hide || f.noscarf || g.noscarf) continue; // (noscarf: he is underground)
     const d = dist(f.headAt, g.headAt), lim = def.headJump || 4.3;
     if (d > lim) out.push(`frames ${i + 1} to ${((i + 1) % n) + 1}: head jumps ${d.toFixed(1)} px (limit ${lim})`);
   }

@@ -28,7 +28,7 @@ export class SootPlayer {
     this.sim();
   }
   pixels(opts = {}) {
-    const glow = this.anim.power !== 'none' ? (this.t >> 3) & 3 : null;
+    const glow = this.anim.power !== 'none' ? this.t >> 2 : null;
     return compose(this.frame, this.pose.ears, this.pose.scarf, { glow, t: this.t >> 2, ...opts });
   }
 }

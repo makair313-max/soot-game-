@@ -47,6 +47,7 @@ export class SootPhysics {
       p.px = p.x; p.py = p.y;
       const flap = Math.sin(this.t * (0.09 + Math.abs(vel[0]) * 0.055) - i * 0.95) * (0.07 + Math.abs(vel[0]) * 0.016 + Math.abs(vel[1]) * 0.012);
       p.x += dx + airX - flap * vel[1] * 0.12; p.y += dy + airY + flap;
+      if (vel[1] < 1 && p.y < knot[1] - 1) p.y += 0.16; // once he stops falling, the cloth drops again
     }
     for (let k = 0; k < 6; k++) for (let i = 1; i < r.length; i++) {
       const a = r[i - 1], b = r[i];
@@ -60,8 +61,15 @@ export class SootPhysics {
         if (D < 4.4 * size) { const f = ((4.4 * size - D) / D) * 0.5; b.x += dx * f; b.y += dy * f; }
       }
     }
+    // and no curling up into a ball: every stretch of cloth keeps some length
+    for (const [gap, min] of [[3, 5.8], [4, 7], [5, 8]]) for (let i = gap; i < r.length; i++) {
+      const o = r[i - gap], b = r[i], dx = b.x - o.x, dy = b.y - o.y, D = Math.hypot(dx, dy) || 1e-6;
+      if (D < min * size) { const f = ((min * size - D) / D) * 0.6; b.x += dx * f; b.y += dy * f; }
+    }
     if (floor !== null) for (let i = 1; i < r.length; i++) if (r[i].y > floor) { r[i].y = floor; r[i].py = floor; r[i].px += (r[i].x - r[i].px) * 0.3; }
     r[0].x = knot[0]; r[0].y = knot[1];
-    return { ears: [na, nb, fa, fb], scarf: r.map((p) => [p.x, p.y]) };
+    // at top speed the rope is pulled tight, so a ripple runs down the cloth to keep it alive
+    const v = Math.hypot(vel[0], vel[1]) || 1, rush = clamp((v - 2) * 0.7, 0, 1.5), nx = -vel[1] / v, ny = vel[0] / v;
+    return { ears: [na, nb, fa, fb], scarf: r.map((p, i) => { const q = Math.sin(this.t * 0.4 - i * 1.05) * rush * Math.min(1, i / 3); return [p.x + nx * q, p.y + ny * q]; }) };
   }
 }

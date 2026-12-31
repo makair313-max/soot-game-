@@ -36,6 +36,7 @@ function fit(cv, cssH) { // whole device pixels, so every sprite pixel is the sa
 function stampAt(ctx, frame, power, gx, gy, s, flip) {
   ctx.imageSmoothingEnabled = false;
   ctx.save(); ctx.translate(gx, gy); if (flip) ctx.scale(-1, 1);
+  if (frame.scene) { const l = frame.scene; ctx.drawImage(layerCanvas(l, power), l.x * s, l.y * s, l.rows[0].length * s, l.rows.length * s); }
   if (frame.back) { const l = frame.back; ctx.drawImage(layerCanvas(l, power), l.x * s, l.y * s, l.rows[0].length * s, l.rows.length * s); }
   if (!frame.hide) ctx.drawImage(sprite, -OX * s, -GY * s, W * s, H * s);
   if (frame.front) { const l = frame.front; ctx.drawImage(layerCanvas(l, power), l.x * s, l.y * s, l.rows[0].length * s, l.rows.length * s); }
@@ -59,7 +60,7 @@ function boxOf(a) {
     x0 = Math.min(x0, f.x - 2, f.knot[0] - 17 * sz); x1 = Math.max(x1, f.x + f.rows[0].length + 2);
     if (f.en) { y0 = Math.min(y0, f.en[1] - 14 * sz); x1 = Math.max(x1, f.ef[0] + 9 * sz); }
     y0 = Math.min(y0, f.y - 2); y1 = Math.max(y1, f.y + f.rows.length + 2);
-    for (const l of [f.back, f.front]) if (l) { x0 = Math.min(x0, l.x - 1); y0 = Math.min(y0, l.y - 1); x1 = Math.max(x1, l.x + l.rows[0].length + 1); y1 = Math.max(y1, l.y + l.rows.length + 1); }
+    for (const l of [f.scene, f.back, f.front]) if (l) { x0 = Math.min(x0, l.x - 1); y0 = Math.min(y0, l.y - 1); x1 = Math.max(x1, l.x + l.rows[0].length + 1); y1 = Math.max(y1, l.y + l.rows.length + 1); }
   }
   return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
 }
